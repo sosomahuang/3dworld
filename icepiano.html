@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>艾爾帕西亞：萬年冰川・鋼琴塊2（測試版）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Noto+Serif+TC:wght@600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+:root{--ice:#67e8f9;--gold:#fde047;--panel:rgba(7,19,34,.88);--border:rgba(103,232,249,.38)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040b16;color:#e0f2fe;font-family:'Noto Sans TC',sans-serif;touch-action:none}
+.serif{font-family:'Noto Serif TC',serif}
+.hud{background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.65)}
+.btn-ice{background:linear-gradient(135deg,#0284c7,#0369a1);color:#f0f9ff;font-weight:700;border:1px solid #67e8f9;border-radius:10px;cursor:pointer;transition:.16s}
+.btn-ice:hover:not(:disabled){background:linear-gradient(135deg,#38bdf8,#0284c7);transform:translateY(-1px)}
+.btn-gold{background:linear-gradient(135deg,#eab308,#b45309);color:#1c1002;font-weight:800;border:1px solid #fef08a;border-radius:10px;cursor:pointer;transition:.16s}
+.btn-gold:hover{background:linear-gradient(135deg,#fde047,#eab308)}
+.btn-ghost{background:rgba(15,23,42,.75);color:#bae6fd;border:1px solid rgba(103,232,249,.32);border-radius:10px;cursor:pointer;font-weight:600;transition:.16s}
+.btn-ghost.on{background:rgba(14,116,144,.6);border-color:#67e8f9;color:#fff}
+#stage-wrap{position:relative;width:min(440px,100vw);height:100vh;margin:0 auto;overflow:hidden;border-left:1px solid rgba(103,232,249,.22);border-right:1px solid rgba(103,232,249,.22);background:linear-gradient(180deg,#051124 0%,#0b223d 55%,#123456 100%)}
+#bg-canvas,#game-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#game-canvas{z-index:2;touch-action:none}
+</style>
+</head>
+<body>
+
+<div id="stage-wrap">
+  <canvas id="bg-canvas"></canvas>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 遊戲進行中頂部 HUD -->
+  <div id="hud-top" class="hidden absolute top-2.5 left-2.5 right-2.5 z-10 pointer-events-none flex flex-col gap-1.5">
+    <div class="hud pointer-events-auto px-3 py-2 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-lg" id="hud-mon-ic">❄️</span>
+        <div class="truncate">
+          <div class="serif font-bold text-cyan-200 truncate" id="hud-song-name">雪晶序曲</div>
+          <div class="text-[10px] text-cyan-300/75" id="hud-sub">第 1 樂章｜1.0x</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="text-right">
+          <div class="text-sm font-black text-amber-300 leading-none" id="hud-score">0</div>
+          <div class="text-[10px] text-cyan-200/80" id="hud-combo">COMBO 0</div>
+        </div>
+        <button class="btn-ghost px-2.5 py-1 text-[11px]" onclick="pauseGame()">⏸</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 px-1">
+      <div class="flex-1 bg-slate-900/80 h-2 rounded-full overflow-hidden border border-cyan-400/30">
+        <div id="hud-prog" class="h-full transition-all duration-100" style="width:0%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#fde047)"></div>
+      </div>
+      <div id="hud-hearts" class="text-xs tracking-wider drop-shadow">❤️❤️❤️</div>
+    </div>
+  </div>
+
+  <!-- 底部鍵盤提示 -->
+  <div id="key-hints" class="hidden absolute bottom-2 left-0 right-0 z-10 pointer-events-none grid grid-cols-4 text-center text-[11px] font-bold text-cyan-200/60">
+    <span>D / ◀</span><span>F / ▼</span><span>J / ▲</span><span>K / ▶</span>
+  </div>
+
+  <!-- 選曲與開始畫面 -->
+  <div id="overlay" class="absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div id="ov-card" class="hud w-full p-5 text-center max-h-[92vh] overflow-y-auto"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. 萬年冰川極光＆飄雪動態背景（保留遊戲冰雪世界氛圍）
+// ============================================================================
+const bgCv = document.getElementById('bg-canvas');
+const bgCtx = bgCv.getContext('2d');
+const gmCv = document.getElementById('game-canvas');
+const gmCtx = gmCv.getContext('2d');
+
+let W = 440, H = 800, DPR = Math.min(window.devicePixelRatio || 1, 2);
+function resizeCanvases(){
+  const wrap = document.getElementById('stage-wrap');
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  [bgCv, gmCv].forEach(c => {
+    c.width = Math.round(W * DPR);
+    c.height = Math.round(H * DPR);
+  });
+  bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  gmCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resizeCanvases();
+addEventListener('resize', resizeCanvases);
+
+const snowFlakes = Array.from({length: 55}, () => ({
+  x: Math.random() * 440, y: Math.random() * 900,
+  r: 1 + Math.random() * 2.4, sp: 24 + Math.random() * 45,
+  sway: Math.random() * 6.28
+}));
+
+function drawIceBackground(t, comboGlow){
+  // 極夜天空漸層
+  const sky = bgCtx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#030914');
+  sky.addColorStop(0.45, '#071b33');
+  sky.addColorStop(1, '#0e2d4f');
+  bgCtx.fillStyle = sky;
+  bgCtx.fillRect(0, 0, W, H);
+
+  // 極光帶（隨連擊變亮）
+  const glow = Math.min(0.45, 0.16 + comboGlow * 0.004);
+  for(let b = 0; b < 2; b++){
+    const grad = bgCtx.createLinearGradient(0, H*0.08, W, H*0.42);
+    grad.addColorStop(0, `rgba(56,189,248,0)`);
+    grad.addColorStop(0.35, b===0 ? `rgba(45,212,191,${glow})` : `rgba(167,139,250,${glow*0.85})`);
+    grad.addColorStop(0.7, `rgba(103,232,249,${glow*0.9})`);
+    grad.addColorStop(1, `rgba(56,189,248,0)`);
+    bgCtx.fillStyle = grad;
+    bgCtx.beginPath();
+    const baseY = H * (0.14 + b * 0.1);
+    bgCtx.moveTo(0, baseY + Math.sin(t*0.7 + b)*18);
+    for(let x = 0; x <= W; x += 40){
+      bgCtx.lineTo(x, baseY + Math.sin(t*0.8 + x*0.014 + b*2)*24);
+    }
+    bgCtx.lineTo(W, baseY + 120);
+    bgCtx.lineTo(0, baseY + 120);
+    bgCtx.closePath();
+    bgCtx.fill();
+  }
+
+  // 遠景萬年冰川晶山剪影
+  bgCtx.fillStyle = 'rgba(14, 46, 78, 0.72)';
+  bgCtx.beginPath();
+  bgCtx.moveTo(0, H);
+  bgCtx.lineTo(0, H*0.76);
+  bgCtx.lineTo(W*0.18, H*0.63);
+  bgCtx.lineTo(W*0.38, H*0.74);
+  bgCtx.lineTo(W*0.56, H*0.57);
+  bgCtx.lineTo(W*0.78, H*0.72);
+  bgCtx.lineTo(W, H*0.61);
+  bgCtx.lineTo(W, H);
+  bgCtx.closePath();
+  bgCtx.fill();
+
+  // 飄雪粒子
+  bgCtx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+  for(const s of snowFlakes){
+    s.y += s.sp * 0.016;
+    s.x += Math.sin(t + s.sway) * 0.35;
+    if(s.y > H){ s.y = -6; s.x = Math.random() * W; }
+    bgCtx.beginPath();
+    bgCtx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    bgCtx.fill();
+  }
+}
+
+// ============================================================================
+// 2. Web Audio 水晶鋼琴合成器（點擊琴鍵即時演奏真實旋律！）
+// ============================================================================
+let audioCtx = null, sfxOn = true;
+function ensureAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+}
+const NOTE_FREQ = {
+  A3:220.00, Bb3:233.08, B3:246.94,
+  C4:261.63, Cs4:277.18, D4:293.66, Eb4:311.13, E4:329.63, F4:349.23, Fs4:369.99, G4:392.00, Ab4:415.30, A4:440.00, Bb4:466.16, B4:493.88,
+  C5:523.25, Cs5:554.37, D5:587.33, Eb5:622.25, E5:659.25, F5:698.46, Fs5:739.99, G5:783.99, Ab5:830.61, A5:880.00, Bb5:932.33, B5:987.77,
+  C6:1046.50, D6:1174.66, E6:1318.51
+};
+function playPianoNote(noteName, dur = 0.38){
+  if(!sfxOn) return;
+  try{
+    ensureAudio();
+    const f = NOTE_FREQ[noteName] || 523.25;
+    const now = audioCtx.currentTime;
+    const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(f, now);
+    o2.type = 'sine';     o2.frequency.setValueAtTime(f * 2, now); // 晶瑩八度泛音
+    const g2 = audioCtx.createGain(); g2.gain.value = 0.22;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.24, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.22, dur));
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(audioCtx.destination);
+    o1.start(now); o2.start(now);
+    o1.stop(now + Math.max(0.25, dur) + 0.05);
+    o2.stop(now + Math.max(0.25, dur) + 0.05);
+  }catch(e){}
+}
+function playMissBuzz(){
+  if(!sfxOn) return;
+  try{
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(115, now);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + 0.24);
+  }catch(e){}
+}
+
+// ============================================================================
+// 3. 冰雪世界 3 大關卡樂章（對應原遊戲外圍／中層／女武神 Boss）
+// ============================================================================
+const SONGS = [
+  {
+    id:'crystal', name:'01 雪晶序曲（小星星冬夜變奏）', monster:'冰霜史萊姆・極地巡禮', ic:'❄️',
+    bpm: 108, speed: 340, desc:'入門暖身：純單鍵為主，熟悉萬年冰川鋼琴塊的清脆手感。',
+    reward:'氣質 +10｜300 G',
+    notes:[
+      ['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],
+      ['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2],
+      ['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],
+      ['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],
+      ['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],
+      ['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2.5]
+    ]
+  },
+  {
+    id:'jingle', name:'02 鈴兒響叮噹（Jingle Bells）', monster:'雪精靈樂隊・冬夜雪橇', ic:'🔔',
+    bpm: 126, speed: 385, desc:'聖誕經典：輕快跳躍的鈴鐺節拍，搭配副歌長音滑鍵。',
+    reward:'氣質 +12｜400 G',
+    notes:[
+      ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],
+      ['E5',1],['G5',1],['C5',1.5],['D5',0.5],['E5',3],
+      ['F5',1],['F5',1],['F5',1.5],['F5',0.5],['F5',1],['E5',1],['E5',1],['E5',0.5],['E5',0.5],
+      ['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2],
+      ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],
+      ['E5',1],['G5',1],['C5',1.5],['D5',0.5],['E5',3],
+      ['F5',1],['F5',1],['F5',1.5],['F5',0.5],['F5',1],['E5',1],['E5',1],['E5',1],
+      ['G5',1],['G5',1],['F5',1],['D5',1],['C5',3]
+    ]
+  },
+  {
+    id:'silent', name:'03 平安夜（Silent Night）', monster:'雪花微光精靈・靜謐聖堂', ic:'🎄',
+    bpm: 94, speed: 330, desc:'冬夜抒情：三拍子圓舞曲節奏與較多長按極光滑鍵，考驗穩定按壓。',
+    reward:'感受 +14｜450 G',
+    notes:[
+      ['G4',1.5],['A4',0.5],['G4',1],['E4',2.5],
+      ['G4',1.5],['A4',0.5],['G4',1],['E4',2.5],
+      ['D5',2],['D5',1],['B4',2.5],
+      ['C5',2],['C5',1],['G4',2.5],
+      ['A4',2],['A4',1],['C5',1.5],['B4',0.5],['A4',1],
+      ['G4',1.5],['A4',0.5],['G4',1],['E4',2.5],
+      ['A4',2],['A4',1],['C5',1.5],['B4',0.5],['A4',1],
+      ['G4',1.5],['A4',0.5],['G4',1],['E4',2.5],
+      ['D5',2],['D5',1],['F5',1.5],['D5',0.5],['B4',1],['C5',2.5],['E5',2.5],
+      ['C5',1.5],['G4',0.5],['E4',1],['G4',1.5],['F4',0.5],['D4',1],['C4',3]
+    ]
+  },
+  {
+    id:'santa', name:'04 聖誕老人進城來（冬雪歡慶）', monster:'雪橇馴鹿騎士・冰原巡衛', ic:'⛄',
+    bpm: 132, speed: 410, desc:'歡樂搖擺：活潑的上行音階與切分節奏，感受熱鬧聖誕氣氛。',
+    reward:'武勇 +10｜氣質 +10｜520 G',
+    notes:[
+      ['G4',0.5],['E4',0.5],['F4',0.5],['G4',1],['G4',1],['G4',0.5],['A4',0.5],['B4',0.5],
+      ['C5',1],['C5',1],['C5',1],['E4',0.5],['F4',0.5],['G4',1],['G4',1],['G4',0.5],['A4',0.5],['G4',0.5],
+      ['F4',1],['F4',1.5],['E4',0.5],['G4',1],['C4',1],['E4',1],['D4',1],['F4',1],['B3',1],['C4',2.5],
+      ['C5',1],['D5',1],['C5',1],['B4',1],['A4',1],['G4',1],['A4',2],
+      ['D5',1],['E5',1],['D5',1],['Cs5',1],['D5',1],['A4',1],['B4',2],
+      ['G4',0.5],['E4',0.5],['F4',0.5],['G4',1],['G4',1],['G4',0.5],['A4',0.5],['B4',0.5],
+      ['C5',1],['C5',1],['C5',1],['G4',1],['A4',1],['B4',1],['C5',2.5]
+    ]
+  },
+  {
+    id:'wish', name:'05 祝你聖誕快樂（We Wish You）', monster:'冰晶石像鬼・雪峰鐘樓', ic:'✨',
+    bpm: 136, speed: 420, desc:'節慶圓舞：連續跳音接長按滑鍵，手速開始加快！',
+    reward:'感受 +16｜600 G',
+    notes:[
+      ['D4',1],['G4',1],['G4',0.5],['A4',0.5],['G4',0.5],['Fs4',0.5],['E4',1],['E4',1],['E4',1],
+      ['A4',1],['A4',0.5],['B4',0.5],['A4',0.5],['G4',0.5],['Fs4',1],['D4',1],['D4',1],
+      ['B4',1],['B4',0.5],['C5',0.5],['B4',0.5],['A4',0.5],['G4',1],['E4',1],['D4',0.5],['D4',0.5],
+      ['E4',1],['A4',1],['Fs4',1],['G4',2.5],
+      ['D4',1],['G4',1],['G4',1],['G4',1],['Fs4',2],['Fs4',1],
+      ['G4',1],['Fs4',1],['E4',1],['D4',2],['A4',1],
+      ['B4',1],['A4',1],['G4',1],['D5',1],['D4',1],['D4',0.5],['D4',0.5],
+      ['E4',1],['A4',1],['Fs4',1],['G4',2.5]
+    ]
+  },
+  {
+    id:'aurora', name:'06 極光迴廊（冬雪卡農完整變奏）', monster:'冰原銀狼王・極光守護', ic:'🐺',
+    bpm: 132, speed: 440, desc:'中層完整長曲：經典卡農四段完整變奏，從長按極光主題一路加速至華麗十六分連奏！',
+    reward:'感受 +20｜820 G',
+    notes:[
+      // 第一段：極光主題（長按滑鍵）
+      ['Fs5',2],['E5',2],['D5',2],['Cs5',2],['B4',2],['A4',2],['B4',2],['Cs5',2],
+      // 第二段：四分音下行旋律
+      ['D5',1],['Fs5',1],['A5',1],['G5',1],['Fs5',1],['D5',1],['Fs5',1],['E5',1],
+      ['D5',1],['B4',1],['D5',1],['A4',1],['G4',1],['B4',1],['A4',1],['G4',1],
+      // 第三段：經典八分音華麗分解和弦
+      ['D5',0.5],['Fs5',0.5],['A5',0.5],['G5',0.5],['Fs5',0.5],['D5',0.5],['Fs5',0.5],['E5',0.5],
+      ['D5',0.5],['B4',0.5],['D5',0.5],['A4',0.5],['G4',0.5],['B4',0.5],['A4',0.5],['G4',0.5],
+      ['Fs4',0.5],['D4',0.5],['E4',0.5],['Cs5',0.5],['D5',0.5],['Fs5',0.5],['A5',0.5],['A4',0.5],
+      ['B4',0.5],['G4',0.5],['A4',0.5],['Fs4',0.5],['D4',0.5],['D5',0.5],['D5',1],['Cs5',1],
+      // 第四段：冬雪高潮連奏（快速上行與波浪音型）
+      ['D5',0.5],['Cs5',0.5],['D5',0.5],['Fs5',0.5],['E5',0.5],['D5',0.5],['Cs5',0.5],['A4',0.5],
+      ['B4',0.5],['Cs5',0.5],['D5',0.5],['Fs5',0.5],['G5',0.5],['Fs5',0.5],['E5',0.5],['G5',0.5],
+      ['Fs5',0.5],['E5',0.5],['D5',0.5],['Cs5',0.5],['B4',0.5],['A4',0.5],['G4',0.5],['Fs4',0.5],
+      ['G4',0.5],['A4',0.5],['B4',0.5],['Cs5',0.5],['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',0.5],
+      // 第五段：高音迴旋與長音終曲
+      ['A5',1],['Fs5',0.5],['G5',0.5],['A5',1],['Fs5',0.5],['G5',0.5],
+      ['A5',0.5],['A4',0.5],['B4',0.5],['Cs5',0.5],['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',0.5],
+      ['Fs5',1],['D5',0.5],['E5',0.5],['Fs5',1],['Fs4',0.5],['G4',0.5],
+      ['A4',0.5],['B4',0.5],['A4',0.5],['G4',0.5],['A4',0.5],['D5',0.5],['Cs5',0.5],['D5',0.5],
+      ['B4',1],['D5',0.5],['Cs5',0.5],['B4',1],['A4',0.5],['G4',0.5],
+      ['A4',0.5],['G4',0.5],['Fs4',0.5],['G4',0.5],['A4',0.5],['B4',0.5],['Cs5',0.5],['D5',0.5],
+      ['B4',1],['D5',0.5],['Cs5',0.5],['D5',1],['Cs5',0.5],['B4',0.5],
+      ['Cs5',0.5],['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',0.5],['A5',0.5],['Fs5',1],['D5',3]
+    ]
+  },
+  {
+    id:'valkyrie', name:'07 冰晶女武神：星塵破曉（熱血動漫版）', monster:'極光冰晶女武神 Boss', ic:'🔥',
+    bpm: 170, speed: 515, desc:'最終決戰：熱血動漫 OP 疾走節奏！高燃連打＋副歌雙押爆發＋極速長音收尾！',
+    reward:'氣質 +30｜感受 +30｜1,200 G',
+    notes:[
+      // 熱血前奏 Riff（疾走八分連打）
+      ['E5',0.5],['B4',0.5],['E5',0.5],['Fs5',0.5],['G5',1],['Fs5',0.5],['E5',0.5],
+      ['D5',0.5],['A4',0.5],['D5',0.5],['E5',0.5],['Fs5',1],['E5',0.5],['D5',0.5],
+      ['C5',0.5],['G4',0.5],['C5',0.5],['D5',0.5],['E5',1],['D5',0.5],['C5',0.5],
+      ['B4',1],['Fs4',0.5],['B4',0.5],['B5',2],
+      // A 段主歌（推進感＋反拍重音）
+      ['E5',1],['G5',0.5],['Fs5',0.5],['E5',1],['B4',1],
+      ['C5',0.5],['D5',0.5],['E5',1],['D5',1],['B4',1],
+      ['A4',1],['C5',0.5],['B4',0.5],['A4',1],['G4',1],
+      ['Fs4',1],['A4',1],['B4',2],
+      // 導歌蓄力爬升（Pre-Chorus 連音）
+      ['C5',0.5],['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',1],['E5',1],
+      ['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',0.5],['A5',1],['Fs5',1],
+      ['G5',0.5],['A5',0.5],['B5',1],['C6',1],['B5',1],
+      ['B5',2],['A5',0.5],['B5',0.5],
+      // 副歌高潮爆發！（熱血燃曲 Chorus：高音連擊＋雙押）
+      ['E6',1],['B5',0.5],['E6',0.5],['D6',1],['B5',1],
+      ['C6',0.5],['B5',0.5],['A5',0.5],['G5',0.5],['A5',1.5],['B5',0.5],
+      ['C6',1],['B5',0.5],['A5',0.5],['G5',1],['Fs5',1],
+      ['E5',0.5],['Fs5',0.5],['G5',0.5],['A5',0.5],['B5',2],
+      ['E6',1],['B5',0.5],['E6',0.5],['D6',1],['C6',0.5],['B5',0.5],
+      ['A5',0.5],['B5',0.5],['C6',0.5],['D6',0.5],['E6',1.5],['D6',0.5],
+      ['C6',0.5],['B5',0.5],['A5',0.5],['G5',0.5],['Fs5',1],['B5',1],
+      ['E6',2.5]
+    ]
+  }
+];
+
+
+const ISLAND_SONGS = [
+  {
+    id:'isl_castle', name:'01 王宮宏偉城堡：土耳其進行曲（莫札特）', monster:'🏰 皇家近衛儀仗隊', ic:'🏰',
+    bpm: 132, speed: 420, desc:'莫札特經典名曲《Rondo Alla Turca》，華麗輝煌的宮廷進行曲節奏！', reward:'聲望 +20｜650 G',
+    notes:[
+      ['B4',0.5],['A4',0.5],['Ab4',0.5],['A4',0.5],['C5',2],
+      ['D5',0.5],['C5',0.5],['B4',0.5],['C5',0.5],['E5',2],
+      ['F5',0.5],['E5',0.5],['Eb5',0.5],['E5',0.5],
+      ['B5',0.5],['A5',0.5],['Ab5',0.5],['A5',0.5],['B5',0.5],['A5',0.5],['Ab5',0.5],['A5',0.5],['C6',2],
+      ['A5',1],['C6',1],['G5',0.5],['A5',0.5],['B5',1],['A5',1],['G5',1],['A5',1],
+      ['G5',0.5],['A5',0.5],['B5',1],['A5',1],['G5',1],['Fs5',1],['E5',2],
+      ['C5',1],['D5',1],['E5',1],['E5',1],['F5',0.5],['E5',0.5],['D5',0.5],['C5',0.5],['B4',2],
+      ['C5',1],['D5',1],['E5',1],['E5',1],['F5',0.5],['E5',0.5],['D5',0.5],['C5',0.5],['B4',2],
+      ['A4',0.5],['B4',0.5],['C5',0.5],['D5',0.5],['E5',1],['C5',1],['B4',1],['A4',1],['A4',2.5]
+    ]
+  },
+  {
+    id:'isl_home', name:'02 溫馨自宅莊園：甜蜜的家（世界名曲）', monster:'🏡 管家賽巴斯的壁爐鋼琴', ic:'🏡',
+    bpm: 104, speed: 345, desc:'世界經典名曲《Home! Sweet Home!》，溫暖治癒的居家鋼琴旋律。', reward:'壓力 -15｜480 G',
+    notes:[
+      ['C4',0.5],['E4',0.5],['F4',1],['F4',0.5],['G4',0.5],['A4',1.5],['G4',0.5],['F4',1],['E4',1],['F4',1],['G4',1],['E4',2],
+      ['C4',0.5],['E4',0.5],['F4',1],['F4',0.5],['G4',0.5],['A4',1.5],['G4',0.5],['F4',1],['E4',1],['G4',1],['E4',1],['F4',2.5],
+      ['C5',1],['B4',0.5],['A4',0.5],['G4',1.5],['F4',0.5],['E4',1],['F4',1],['G4',1],['E4',2],
+      ['C5',1],['B4',0.5],['A4',0.5],['G4',1.5],['F4',0.5],['E4',1],['G4',1],['E4',1],['F4',2.5],
+      ['C5',1.5],['A4',0.5],['G4',1],['F4',1],['E4',1],['F4',1],['G4',2],
+      ['C4',0.5],['E4',0.5],['F4',1],['F4',0.5],['G4',0.5],['A4',1.5],['G4',0.5],['F4',1],['G4',1],['E4',1],['F4',2.5]
+    ]
+  },
+  {
+    id:'isl_school', name:'03 王立禮儀與神學院：G大調小步舞曲（巴哈）', monster:'🏛️ 海因里希院長的禮儀琴課', ic:'🏛️',
+    bpm: 114, speed: 365, desc:'巴哈經典名曲《Minuet in G》，端莊優雅的宮廷三拍子禮儀練習曲。', reward:'氣質 +18｜500 G',
+    notes:[
+      ['D5',1],['G4',0.5],['A4',0.5],['B4',0.5],['C5',0.5],['D5',1],['G4',1],['G4',1],
+      ['E5',1],['C5',0.5],['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',1],['G4',1],['G4',1],
+      ['C5',1],['D5',0.5],['C5',0.5],['B4',0.5],['A4',0.5],['B4',1],['C5',0.5],['B4',0.5],['A4',0.5],['G4',0.5],
+      ['Fs4',1],['G4',0.5],['A4',0.5],['B4',0.5],['G4',0.5],['A4',2.5],
+      ['D5',1],['G4',0.5],['A4',0.5],['B4',0.5],['C5',0.5],['D5',1],['G4',1],['G4',1],
+      ['E5',1],['C5',0.5],['D5',0.5],['E5',0.5],['Fs5',0.5],['G5',1],['G4',1],['G4',1],
+      ['C5',1],['D5',0.5],['C5',0.5],['B4',0.5],['A4',0.5],['B4',1],['C5',0.5],['B4',0.5],['A4',0.5],['G4',0.5],
+      ['A4',1],['B4',0.5],['A4',0.5],['G4',0.5],['Fs4',0.5],['G4',2.5]
+    ]
+  },
+  {
+    id:'isl_magic', name:'04 高等奧術魔法學苑：糖梅仙子之舞（柴可夫斯基）', monster:'🔮 紫晶法師塔共鳴', ic:'🔮',
+    bpm: 122, speed: 400, desc:'柴可夫斯基《胡桃鉗》名曲，如水晶鋼片琴般神秘奇幻的跳音魔法！', reward:'智力 +18｜550 G',
+    notes:[
+      ['G5',0.5],['E5',0.5],['G5',1],['Fs5',1],['Eb5',1],['E5',1],['D5',0.5],['D5',0.5],['D5',1],
+      ['Cs5',0.5],['Cs5',0.5],['Cs5',1],['C5',0.5],['C5',0.5],['C5',1],
+      ['B4',0.5],['E5',0.5],['C5',0.5],['E5',0.5],['B4',2],
+      ['G5',0.5],['E5',0.5],['G5',1],['Fs5',1],['B5',1],['G5',1],['Fs5',0.5],['Fs5',0.5],['Fs5',1],
+      ['E5',0.5],['E5',0.5],['E5',1],['Ds5',0.5],['Ds5',0.5],['Ds5',1],['E5',2.5]
+    ].map(([n,b])=>[n==='Ds5'?'Eb5':n, b])
+  },
+  {
+    id:'isl_dojo', name:'05 皇家近衛武術道場：威廉泰爾序曲（羅西尼）', monster:'⚔️ 演武場極速連斬試煉', ic:'⚔️',
+    bpm: 152, speed: 470, desc:'羅西尼經典名曲《William Tell Overture》，如萬馬奔騰般的極速連打！', reward:'武勇 +22｜650 G',
+    notes:[
+      ['G4',0.5],['G4',0.5],['G4',1],['G4',0.5],['G4',0.5],['G4',1],['G4',0.5],['G4',0.5],['C5',1],['D5',1],['E5',1],
+      ['G4',0.5],['G4',0.5],['G4',1],['G4',0.5],['G4',0.5],['C5',1],['E5',1],['D5',1],['B4',1],['G4',2],
+      ['G4',0.5],['G4',0.5],['G4',1],['G4',0.5],['G4',0.5],['G4',1],['G4',0.5],['G4',0.5],['C5',1],['D5',1],['E5',1],
+      ['G5',1],['F5',0.5],['E5',0.5],['D5',1],['C5',1],['D5',1],['B4',1],['C5',2.5]
+    ]
+  },
+  {
+    id:'isl_market', name:'06 城鎮繁華商店街：天堂與地獄康康舞曲（奧芬巴哈）', monster:'🛍️ 鐘塔廣場街頭藝人', ic:'🛍️',
+    bpm: 144, speed: 445, desc:'奧芬巴哈經典名曲《Can-Can》，熱鬧歡騰的市集高速嘉年華！', reward:'資金 +720 G',
+    notes:[
+      ['C4',2],['D4',1],['F4',0.5],['E4',0.5],['D4',1],['G4',1],['G4',1],['G4',0.5],['A4',0.5],['E4',1],['F4',1],['D4',1],['D4',1],
+      ['D4',0.5],['F4',0.5],['E4',0.5],['D4',0.5],['C4',1],['C5',1],['B4',1],['A4',1],['G4',1],['F4',1],['E4',1],['D4',1],
+      ['C4',2],['D4',1],['F4',0.5],['E4',0.5],['D4',1],['G4',1],['G4',1],['G4',0.5],['A4',0.5],['E4',1],['F4',1],['D4',1],['D4',1],
+      ['D4',0.5],['F4',0.5],['E4',0.5],['D4',0.5],['C4',1],['G4',1],['D4',1],['E4',1],['C4',2.5]
+    ]
+  },
+  {
+    id:'isl_farm', name:'07 陽光牧歌農莊：四季・春（韋瓦第）', monster:'🌾 黃金麥田風車', ic:'🌾',
+    bpm: 118, speed: 375, desc:'韋瓦第《The Four Seasons - Spring》，明朗陽光、百鳥齊鳴的田園名曲。', reward:'體力 +16｜420 G',
+    notes:[
+      ['E4',1],['Gs4',1],['Gs4',1],['Gs4',1],['Fs4',0.5],['E4',0.5],['B4',2],['B4',0.5],['A4',0.5],
+      ['Gs4',1],['Gs4',1],['Gs4',1],['Fs4',0.5],['E4',0.5],['B4',2],['B4',0.5],['A4',0.5],
+      ['Gs4',1],['A4',0.5],['B4',0.5],['A4',1],['Gs4',1],['Fs4',2],
+      ['E4',1],['Gs4',1],['Gs4',1],['Gs4',1],['Fs4',0.5],['E4',0.5],['B4',2],['B4',0.5],['A4',0.5],
+      ['Gs4',1],['A4',0.5],['B4',0.5],['A4',1],['Gs4',1],['Fs4',1],['E4',2.5]
+    ].map(([n,b])=>[n==='Gs4'?'Ab4':n, b])
+  },
+  {
+    id:'isl_restaurant', name:'08 王國皇家星級餐館：藍色多瑙河（史特勞斯）', monster:'🍽️ 露天星級宴會廳', ic:'🍽️',
+    bpm: 120, speed: 375, desc:'小約翰史特勞斯《The Blue Danube》，優雅華麗的皇家宴會圓舞曲。', reward:'魅力 +18｜550 G',
+    notes:[
+      ['C4',1],['C4',1],['E4',1],['G4',1],['G4',2],['G5',1],['G5',1],['E5',2],['E5',1],['E5',1],
+      ['C4',1],['C4',1],['E4',1],['G4',1],['G4',2],['G5',1],['G5',1],['F5',2],['F5',1],['F5',1],
+      ['B3',1],['B3',1],['D4',1],['A4',1],['A4',2],['A5',1],['A5',1],['F5',2],['F5',1],['F5',1],
+      ['B3',1],['B3',1],['D4',1],['A4',1],['A4',2],['A5',1],['A5',1],['E5',2.5]
+    ]
+  },
+  {
+    id:'isl_church', name:'09 慈愛聖光大修道院：聖母頌（舒伯特）', monster:'⛪ 聖光雙鐘樓', ic:'⛪',
+    bpm: 84, speed: 315, desc:'舒伯特經典聖詠《Ave Maria》，悠長神聖的極光長滑鍵淨化心靈。', reward:'道德 +20｜星蝕 -12',
+    notes:[
+      ['G4',2],['Fs4',0.5],['G4',0.5],['A4',2],['G4',1.5],['E4',0.5],['G4',2],
+      ['A4',1.5],['G4',0.5],['Fs4',0.5],['G4',0.5],['B4',1.5],['A4',0.5],['G4',2],
+      ['B4',1.5],['A4',0.5],['C5',1],['B4',1],['A4',1.5],['G4',0.5],['Fs4',1],['D4',1],
+      ['G4',2],['Fs4',0.5],['G4',0.5],['A4',2],['G4',2.5]
+    ]
+  },
+  {
+    id:'isl_cemetery', name:'10 夜幕幽影神秘墓園：D小調觸技曲（巴哈）', monster:'🪦 暗街公會守夜人', ic:'🪦',
+    bpm: 124, speed: 410, desc:'巴哈《Toccata in D minor》，最具戲劇張力的經典管風琴名曲！', reward:'感受 +18｜680 G',
+    notes:[
+      ['A5',0.5],['G5',0.5],['A5',2.5],['G5',0.5],['F5',0.5],['E5',0.5],['D5',0.5],['Cs5',1],['D5',2.5],
+      ['A4',0.5],['G4',0.5],['A4',2],['E4',1],['F4',1],['Cs4',1],['D4',2.5],
+      ['D5',0.5],['E5',0.5],['F5',0.5],['G5',0.5],['A5',0.5],['G5',0.5],['F5',0.5],['E5',0.5],
+      ['D5',1],['Cs5',1],['D5',2.5]
+    ]
+  },
+  {
+    id:'isl_forest', name:'11 東部精靈古樹秘境：清晨（葛利格）', monster:'🌲 世界樹晨露精靈', ic:'🌲',
+    bpm: 112, speed: 365, desc:'葛利格《培爾金特組曲・Morning Mood》，晨曦穿透世界樹葉片的清新名曲。', reward:'感受 +16｜540 G',
+    notes:[
+      ['G4',1],['E4',1],['D4',1],['C4',1],['D4',1],['E4',1],
+      ['G4',1],['E4',1],['D4',1],['C4',1],['D4',0.5],['E4',0.5],['D4',0.5],['E4',0.5],
+      ['G4',1],['E4',1],['G4',1],['A4',1],['E4',1],['A4',1],
+      ['G4',1],['E4',1],['D4',1],['C4',2.5]
+    ]
+  },
+  {
+    id:'isl_desert', name:'12 西部灼熱金字塔遺跡：在山魔王的宮殿中（葛利格）', monster:'🏜️ 晶脈遺跡守衛', ic:'🏜️',
+    bpm: 138, speed: 445, desc:'葛利格《In the Hall of the Mountain King》，從神秘潛行一路狂飆至最高潮！', reward:'智力 +16｜武勇 +12｜720 G',
+    notes:[
+      ['A4',0.5],['B4',0.5],['C5',0.5],['D5',0.5],['E5',0.5],['C5',0.5],['E5',1],
+      ['Eb5',0.5],['B4',0.5],['Eb5',1],['D5',0.5],['Bb4',0.5],['D5',1],
+      ['A4',0.5],['B4',0.5],['C5',0.5],['D5',0.5],['E5',0.5],['C5',0.5],['E5',0.5],['A5',0.5],
+      ['G5',0.5],['E5',0.5],['C5',0.5],['E5',0.5],['G5',2],
+      ['E5',0.5],['Fs5',0.5],['Ab5',0.5],['A5',0.5],['B5',0.5],['Ab5',0.5],['B5',1],
+      ['C6',0.5],['Ab5',0.5],['C6',1],['B5',0.5],['Ab5',0.5],['B5',1],
+      ['E5',0.5],['Fs5',0.5],['Ab5',0.5],['A5',0.5],['B5',0.5],['Ab5',0.5],['B5',0.5],['E6',0.5],
+      ['D6',0.5],['B5',0.5],['Ab5',0.5],['B5',0.5],['E6',2.5]
+    ]
+  },
+  {
+    id:'isl_mountain', name:'13 北部萬年冰川晶山：溜冰圓舞曲（華德退費爾）', monster:'❄️ 極光觀測站守護者', ic:'❄️',
+    bpm: 122, speed: 395, desc:'華德退費爾《The Skaters’ Waltz》，如在冰鏡上優雅滑翔的冬日圓舞曲。', reward:'氣質 +20｜760 G',
+    notes:[
+      ['E5',2],['G5',2],['C6',2],['B5',1],['A5',1],['G5',2],['E5',2],
+      ['F5',2],['A5',2],['D6',2],['C6',1],['B5',1],['A5',2],['G5',2],
+      ['E5',1],['G5',1],['C6',2],['B5',1],['A5',1],['G5',1],['F5',1],['E5',1],['D5',1],['C5',2.5]
+    ]
+  },
+  {
+    id:'isl_square', name:'14 王國收穫祭慶典大廣場：歡樂頌（貝多芬）', monster:'🎪 慶典大舞台煙火', ic:'🎪',
+    bpm: 130, speed: 410, desc:'貝多芬《第九號交響曲・Ode to Joy》，萬人齊唱的盛大慶典名曲！', reward:'魅力 +20｜800 G',
+    notes:[
+      ['E5',1],['E5',1],['F5',1],['G5',1],['G5',1],['F5',1],['E5',1],['D5',1],
+      ['C5',1],['C5',1],['D5',1],['E5',1],['E5',1.5],['D5',0.5],['D5',2],
+      ['E5',1],['E5',1],['F5',1],['G5',1],['G5',1],['F5',1],['E5',1],['D5',1],
+      ['C5',1],['C5',1],['D5',1],['E5',1],['D5',1.5],['C5',0.5],['C5',2],
+      ['D5',1],['D5',1],['E5',1],['C5',1],['D5',1],['E5',0.5],['F5',0.5],['E5',1],['C5',1],
+      ['D5',1],['E5',0.5],['F5',0.5],['E5',1],['D5',1],['C5',1],['D5',1],['G4',2],
+      ['E5',1],['E5',1],['F5',1],['G5',1],['G5',1],['F5',1],['E5',1],['D5',1],
+      ['C5',1],['C5',1],['D5',1],['E5',1],['D5',1.5],['C5',0.5],['C5',2.5]
+    ]
+  },
+  {
+    id:'isl_prison', name:'15 黑石重裝牢獄空島：給愛麗絲（垃圾車進行曲）', monster:'⛓️ 重裝獄卒・清運時刻', ic:'⛓️',
+    bpm: 132, speed: 425, desc:'貝多芬《Für Elise》加速版——在黑石牢獄聽見這首旋律，就知道垃圾車（與獄卒巡邏）來了！', reward:'賞金 +900 G',
+    notes:[
+      ['E5',0.5],['Eb5',0.5],['E5',0.5],['Eb5',0.5],['E5',0.5],['B4',0.5],['D5',0.5],['C5',0.5],['A4',1.5],
+      ['C4',0.5],['E4',0.5],['A4',0.5],['B4',1.5],
+      ['E4',0.5],['Ab4',0.5],['B4',0.5],['C5',1.5],
+      ['E4',0.5],['E5',0.5],['Eb5',0.5],['E5',0.5],['Eb5',0.5],['E5',0.5],['B4',0.5],['D5',0.5],['C5',0.5],['A4',1.5],
+      ['C4',0.5],['E4',0.5],['A4',0.5],['B4',1.5],
+      ['E4',0.5],['C5',0.5],['B4',0.5],['A4',2],
+      ['B4',0.5],['C5',0.5],['D5',0.5],['E5',1.5],
+      ['G4',0.5],['F5',0.5],['E5',0.5],['D5',1.5],
+      ['F4',0.5],['E5',0.5],['D5',0.5],['C5',1.5],
+      ['E4',0.5],['D5',0.5],['C5',0.5],['B4',1.5],
+      ['E5',0.5],['Eb5',0.5],['E5',0.5],['Eb5',0.5],['E5',0.5],['B4',0.5],['D5',0.5],['C5',0.5],['A4',1.5],
+      ['C4',0.5],['E4',0.5],['A4',0.5],['B4',1.5],
+      ['E4',0.5],['C5',0.5],['B4',0.5],['A4',2.5]
+    ]
+  },
+  {
+    id:'isl_volcano', name:'16 南方熔岩火峰與巨神鍛造：命運交響曲（貝多芬）', monster:'🌋 燼玄熔岩龍', ic:'🌋',
+    bpm: 150, speed: 475, desc:'貝多芬《第5號交響曲》，命運敲門般的震撼四連音直衝熔岩火峰！', reward:'武勇 +25｜1,000 G',
+    notes:[
+      ['G4',0.5],['G4',0.5],['G4',0.5],['Eb4',2],
+      ['F4',0.5],['F4',0.5],['F4',0.5],['D4',2],
+      ['G4',0.5],['G4',0.5],['G4',0.5],['Eb4',1],['Ab4',0.5],['Ab4',0.5],['Ab4',0.5],['G4',1],
+      ['Eb5',0.5],['Eb5',0.5],['Eb5',0.5],['C5',2],
+      ['G4',0.5],['G4',0.5],['G4',0.5],['D4',1],['F5',0.5],['F5',0.5],['F5',0.5],['D5',2],
+      ['G5',0.5],['G5',0.5],['F5',0.5],['Eb5',1],['D5',1],['C5',2.5]
+    ]
+  },
+  {
+    id:'isl_swamp', name:'17 東方翡翠迷霧與百毒沼澤：骷髏之舞（聖桑）', monster:'🍄 九頭毒龍海德拉', ic:'🍄',
+    bpm: 146, speed: 460, desc:'聖桑《Danse Macabre》，幽暗迷幻的午夜狂舞華爾茲，挑戰百毒沼澤毒龍！', reward:'鬥志 +22｜950 G',
+    notes:[
+      ['D5',1],['Bb4',1],['A4',1],['G4',1],['D5',1],['Bb4',1],['A4',1],['G4',1],
+      ['Eb5',1],['D5',1],['Cs5',1],['D5',1],['Bb4',1],['A4',1],['G4',2],
+      ['D5',0.5],['E5',0.5],['F5',0.5],['G5',0.5],['A5',1],['G5',1],
+      ['F5',0.5],['E5',0.5],['D5',0.5],['Cs5',0.5],['D5',2],
+      ['Bb4',1],['A4',1],['G4',1],['Fs4',1],['G4',2.5]
+    ]
+  }
+];
+
+// ============================================================================
+// 4. 鋼琴塊 2 核心引擎（4 軌＋點擊／長按＋雙鍵＋即時判定＋冰晶爆裂特效）
+// ============================================================================
+let activeSheet = 'ice';
+const allSongs = () => [...SONGS, ...ISLAND_SONGS];
+const G = {
+  song: SONGS[0],
+  running: false,
+  paused: false,
+  loopMode: false, // 挑戰成功後可開啟無盡加速循環
+  lap: 1,
+  speedMult: 1.0,
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  hearts: 3,
+  tiles: [],
+  bursts: [],
+  laneFlash: [0, 0, 0, 0],
+  heldTile: [null, null, null, null],
+  songStartY: 0,
+  totalLenPx: 1,
+  scrolledPx: 0,
+  lastTs: 0,
+  judgeText: '',
+  judgeCol: '#fde047',
+  judgeT: 0
+};
+
+function buildChart(song, lapOffsetPx = 0){
+  const beatPx = Math.round(song.speed * (60 / song.bpm) * 0.88);
+  const out = [];
+  let cursorY = -140 - lapOffsetPx;
+  let lastLane = -1;
+  song.notes.forEach(([note, beats], idx) => {
+    // 挑選不連續重疊同軌的軌道
+    let lane = Math.floor(Math.random() * 4);
+    if(lane === lastLane) lane = (lane + 1 + Math.floor(Math.random()*2)) % 4;
+    lastLane = lane;
+
+    const tileH = Math.max(108, Math.round(beats * beatPx * 0.88));
+    const isLong = beats >= 1.8;
+    out.push({
+      id: idx, lane, note, beats,
+      y: cursorY - tileH, // tile 的 top y；bottom = y + tileH
+      h: tileH,
+      isLong,
+      hit: false,
+      holding: false,
+      holdDone: false,
+      missed: false,
+      holdProgress: 0
+    });
+
+    // 最後一關（熱血動漫版）副歌與高潮處加入熱血雙押和聲塊
+    if((song.id === 'valkyrie' && idx >= 36 && idx % 6 === 0 && !isLong) || ((song.id === 'isl_volcano' || song.id === 'isl_prison') && idx % 8 === 3 && !isLong)){
+      const lane2 = (lane + 2) % 4;
+      out.push({
+        id: idx + 0.5, lane: lane2, note: 'C5', beats: 1,
+        y: cursorY - tileH, h: tileH, isLong: false,
+        hit: false, holding: false, holdDone: false, missed: false, holdProgress: 0
+      });
+    }
+    cursorY -= Math.round(beats * beatPx);
+  });
+  return {tiles: out, endDist: Math.abs(cursorY) + H * 0.45};
+}
+
+function startSong(songId, endless=false){
+  ensureAudio();
+  G.song = allSongs().find(s => s.id === songId) || SONGS[0];
+  G.loopMode = endless;
+  G.lap = 1;
+  G.speedMult = 1.0;
+  G.score = 0; G.combo = 0; G.maxCombo = 0; G.hearts = 3;
+  G.bursts = []; G.laneFlash = [0,0,0,0]; G.heldTile = [null,null,null,null];
+  G.scrolledPx = 0; G.judgeText = ''; G.judgeT = 0;
+  const chart = buildChart(G.song);
+  G.tiles = chart.tiles;
+  G.totalLenPx = chart.endDist;
+  G.running = true; G.paused = false; G.lastTs = performance.now();
+
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('hud-top').classList.remove('hidden');
+  document.getElementById('key-hints').classList.remove('hidden');
+  updateHud();
+}
+
+function updateHud(){
+  document.getElementById('hud-mon-ic').textContent = G.song.ic;
+  document.getElementById('hud-song-name').textContent = G.song.name;
+  document.getElementById('hud-sub').textContent = `第 ${G.lap} 輪｜${G.speedMult.toFixed(2)}x 速度`;
+  document.getElementById('hud-score').textContent = G.score.toLocaleString();
+  document.getElementById('hud-combo').textContent = `COMBO ${G.combo}`;
+  document.getElementById('hud-hearts').textContent = '❤️'.repeat(Math.max(0, G.hearts)) + '🖤'.repeat(Math.max(0, 3 - G.hearts));
+  const pct = Math.min(100, Math.round(G.scrolledPx / G.totalLenPx * 100));
+  document.getElementById('hud-prog').style.width = pct + '%';
+}
+
+function spawnIceBurst(x, y, col='#67e8f9'){
+  for(let i=0;i<14;i++){
+    const a = Math.random()*Math.PI*2, sp = 60 + Math.random()*170;
+    G.bursts.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 40, life:0.42, max:0.42, r:2+Math.random()*3.5, col});
+  }
+}
+
+function setJudge(txt, col){
+  G.judgeText = txt; G.judgeCol = col; G.judgeT = 0.55;
+}
+
+function hitLineY(){ return H * 0.80; }
+
+function pressLane(lane){
+  if(!G.running || G.paused) return;
+  G.laneFlash[lane] = 0.22;
+  const hy = hitLineY();
+
+  // 尋找該軌道中最靠近底部、尚未被擊中且還未完全錯過的琴塊
+  // 鋼琴塊 2 手感：只要琴塊在畫面中且位於該軌最下方（或接近判定區），點到就立刻觸發！
+  const cands = G.tiles.filter(t => t.lane === lane && !t.hit && !t.missed && (t.y + t.h) > 0 && t.y < H + 30);
+  cands.sort((a,b) => (b.y + b.h) - (a.y + a.h));
+  const target = cands[0];
+
+  if(!target){
+    // 誤觸白鍵（空白區域）
+    playMissBuzz();
+    G.combo = 0; G.hearts--;
+    setJudge('誤觸冰面！', '#fb7185');
+    updateHud();
+    if(G.hearts <= 0) finishRun(false, '誤觸過多空白冰道，共鳴中斷了……');
+    return;
+  }
+
+  // 計算判定精準度（依琴塊底緣距離判定線）
+  const dist = Math.abs((target.y + target.h) - hy);
+  const isPerfect = dist < 68 || (target.y <= hy && target.y + target.h >= hy - 20);
+  target.hit = true;
+  if(target.isLong){
+    target.holding = true;
+    G.heldTile[lane] = target;
+  }
+  playPianoNote(target.note, target.beats * 0.48);
+  G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  const pts = (isPerfect ? 120 : 80) + Math.min(80, G.combo * 2);
+  G.score += pts;
+  setJudge(isPerfect ? `PERFECT +${pts}` : `GREAT +${pts}`, isPerfect ? '#fde047' : '#67e8f9');
+  spawnIceBurst((lane + 0.5) * (W / 4), Math.min(hy, target.y + target.h - 24), isPerfect ? '#fde047' : '#67e8f9');
+  updateHud();
+}
+
+function releaseLane(lane){
+  const t = G.heldTile[lane];
+  if(t && t.holding){
+    t.holding = false;
+    t.holdDone = true;
+    G.heldTile[lane] = null;
+  }
+}
+
+function pauseGame(){
+  if(!G.running) return;
+  G.paused = true;
+  showMenu('paused');
+}
+function resumeGame(){
+  G.paused = false; G.lastTs = performance.now();
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+function finishRun(win, reason=''){
+  G.running = false; G.paused = false;
+  showMenu(win ? 'win' : 'lose', reason);
+}
+
+function showMenu(mode='select', reason=''){
+  const ov = document.getElementById('overlay');
+  const card = document.getElementById('ov-card');
+  ov.classList.remove('hidden');
+
+  if(mode === 'paused'){
+    card.innerHTML = `<div class="text-4xl mb-2">❄️</div>
+      <h2 class="serif font-bold text-xl text-cyan-200 mb-1">暫停演奏</h2>
+      <p class="text-xs text-cyan-100/75 mb-4">${G.song.name}｜目前得分 ${G.score.toLocaleString()}</p>
+      <div class="flex flex-col gap-2">
+        <button class="btn-ice py-2.5 text-sm" onclick="resumeGame()">▶ 繼續演奏</button>
+        <button class="btn-gold py-2.5 text-sm" onclick="startSong('${G.song.id}', ${G.loopMode})">🔄 重新開始</button>
+        <button class="btn-ghost py-2 text-xs" onclick="showMenu('select')">🎵 返回選曲</button>
+      </div>`;
+    return;
+  }
+
+  if(mode === 'win' || mode === 'lose'){
+    card.innerHTML = `<div class="text-5xl mb-2">${mode==='win'?'🌌🏆':'💠'}</div>
+      <h2 class="serif font-bold text-xl ${mode==='win'?'text-amber-300':'text-rose-300'} mb-1">${mode==='win'?'極光共鳴通關！':'琴弦斷裂……'}</h2>
+      <p class="text-xs text-cyan-100/80 mb-3">${mode==='win'?`${G.song.monster} 已被星塵樂章淨化！<br><b class="text-amber-300">${G.song.reward}</b>`:reason}</p>
+      <div class="grid grid-cols-3 gap-2 text-xs mb-4">
+        <div class="bg-slate-900/70 rounded-lg p-2 border border-cyan-400/25">總分<br><b class="text-amber-300 text-sm">${G.score.toLocaleString()}</b></div>
+        <div class="bg-slate-900/70 rounded-lg p-2 border border-cyan-400/25">最高連擊<br><b class="text-cyan-200 text-sm">${G.maxCombo}</b></div>
+        <div class="bg-slate-900/70 rounded-lg p-2 border border-cyan-400/25">速度<br><b class="text-emerald-300 text-sm">${G.speedMult.toFixed(2)}x</b></div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button class="btn-gold py-2.5 text-sm" onclick="startSong('${G.song.id}', true)">⚡ 挑戰無盡加速模式</button>
+        <button class="btn-ice py-2.5 text-sm" onclick="startSong('${G.song.id}', false)">🔄 再玩一次</button>
+        <button class="btn-ghost py-2 text-xs" onclick="showMenu('select')">🎵 返回曲目選單</button>
+      </div>`;
+    return;
+  }
+
+  const list = activeSheet === 'islands' ? ISLAND_SONGS : SONGS;
+  card.innerHTML = `<div class="text-4xl mb-1">${activeSheet==='islands'?'🏝️🎶':'❄️🎹'}</div>
+    <h1 class="serif font-bold text-xl text-cyan-200">艾爾帕西亞：鋼琴塊 2</h1>
+    <p class="text-xs text-cyan-100/75 mt-1 mb-2.5">支援滑鼠／觸控直接點擊軌道，或鍵盤 <b class="text-amber-300">D F J K</b>／方向鍵演奏。</p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button class="btn-ghost py-2 text-xs ${activeSheet==='ice'?'on':''}" onclick="activeSheet='ice';showMenu('select')">❄️ 冰雪世界（7 首）</button>
+      <button class="btn-ghost py-2 text-xs ${activeSheet==='islands'?'on':''}" onclick="activeSheet='islands';showMenu('select')">🏝️ 各島主題曲（17 座）</button>
+    </div>
+    <div class="space-y-2 text-left mb-4 max-h-[52vh] overflow-y-auto pr-1">
+      ${list.map(s => `<div class="p-3 rounded-xl bg-slate-900/70 border border-cyan-400/30 hover:border-amber-300/70 transition">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm text-amber-200">${s.ic} ${s.name}</div>
+            <div class="text-[11px] text-cyan-200/80">${s.monster}｜BPM ${s.bpm}</div>
+          </div>
+          <button class="btn-ice px-3.5 py-1.5 text-xs shrink-0" onclick="startSong('${s.id}', false)">▶ 開始</button>
+        </div>
+        <div class="text-[10.5px] text-cyan-100/70 mt-1">${s.desc}</div>
+      </div>`).join('')}
+    </div>
+    <div class="flex items-center justify-between text-xs text-cyan-200/80">
+      <button class="btn-ghost px-3 py-1.5" onclick="sfxOn=!sfxOn;this.textContent=sfxOn?'🔊 鋼琴音效：開':'🔇 鋼琴音效：關'">${sfxOn?'🔊 鋼琴音效：開':'🔇 鋼琴音效：關'}</button>
+      <span>測試版｜含長按滑鍵與無盡加速</span>
+    </div>`;
+}
+
+// ============================================================================
+// 5. 輸入綁定（零延遲 pointerdown + 鍵盤）
+// ============================================================================
+const activePointers = new Map();
+gmCv.addEventListener('pointerdown', e => {
+  if(!G.running || G.paused) return;
+  e.preventDefault();
+  const rect = gmCv.getBoundingClientRect();
+  const lx = e.clientX - rect.left;
+  const lane = clamp(Math.floor(lx / (rect.width / 4)), 0, 3);
+  activePointers.set(e.pointerId, lane);
+  pressLane(lane);
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev => {
+  gmCv.addEventListener(ev, e => {
+    const lane = activePointers.get(e.pointerId);
+    if(lane !== undefined){
+      activePointers.delete(e.pointerId);
+      releaseLane(lane);
+    }
+  });
+});
+
+const KEY_LANES = {KeyD:0, ArrowLeft:0, KeyF:1, ArrowDown:1, KeyJ:2, ArrowUp:2, KeyK:3, ArrowRight:3};
+const downKeys = new Set();
+addEventListener('keydown', e => {
+  if(!(e.code in KEY_LANES)) return;
+  if(downKeys.has(e.code)) return;
+  downKeys.add(e.code);
+  e.preventDefault();
+  pressLane(KEY_LANES[e.code]);
+});
+addEventListener('keyup', e => {
+  if(!(e.code in KEY_LANES)) return;
+  downKeys.delete(e.code);
+  releaseLane(KEY_LANES[e.code]);
+});
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+// ============================================================================
+// 6. 主繪圖與物理迴圈
+// ============================================================================
+function loop(now){
+  requestAnimationFrame(loop);
+  const t = now * 0.001;
+  drawIceBackground(t, G.combo);
+  gmCtx.clearRect(0, 0, W, H);
+
+  const laneW = W / 4;
+  const hy = hitLineY();
+
+  // 繪製 4 條冰晶鋼琴軌道與按壓極光閃光
+  for(let i = 0; i < 4; i++){
+    if(G.laneFlash[i] > 0){
+      const alpha = G.laneFlash[i] / 0.22 * 0.28;
+      const fg = gmCtx.createLinearGradient(0, hy - 180, 0, H);
+      fg.addColorStop(0, 'rgba(103,232,249,0)');
+      fg.addColorStop(0.7, `rgba(103,232,249,${alpha})`);
+      fg.addColorStop(1, `rgba(253,224,71,${alpha*0.8})`);
+      gmCtx.fillStyle = fg;
+      gmCtx.fillRect(i * laneW, 0, laneW, H);
+    }
+    if(i > 0){
+      gmCtx.strokeStyle = 'rgba(148, 210, 255, 0.16)';
+      gmCtx.lineWidth = 1;
+      gmCtx.beginPath(); gmCtx.moveTo(i * laneW, 0); gmCtx.lineTo(i * laneW, H); gmCtx.stroke();
+    }
+  }
+
+  // 底部冰晶判定線
+  gmCtx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+  gmCtx.lineWidth = 2;
+  gmCtx.beginPath(); gmCtx.moveTo(0, hy); gmCtx.lineTo(W, hy); gmCtx.stroke();
+
+  if(!G.running || G.paused){
+    G.lastTs = now;
+    return;
+  }
+
+  const dt = Math.min(0.05, (now - G.lastTs) / 1000);
+  G.lastTs = now;
+  const dy = G.song.speed * G.speedMult * dt;
+  G.scrolledPx += dy;
+
+  for(let i=0;i<4;i++) if(G.laneFlash[i] > 0) G.laneFlash[i] = Math.max(0, G.laneFlash[i] - dt);
+
+  // 更新與繪製琴塊
+  let anyActive = false;
+  for(const tile of G.tiles){
+    tile.y += dy;
+    const x = tile.lane * laneW + 4;
+    const tw = laneW - 8;
+
+    // 長條滑鍵持續加分
+    if(tile.holding){
+      tile.holdProgress = Math.min(1, tile.holdProgress + dy / tile.h);
+      G.score += Math.round(180 * dt);
+      if(tile.y + 16 >= hy){
+        tile.holding = false; tile.holdDone = true; G.heldTile[tile.lane] = null;
+        spawnIceBurst(x + tw/2, hy, '#fde047');
+      }
+    }
+
+    // 漏接判定（琴塊頂端或底端掉出畫面下方）
+    if(!tile.hit && !tile.missed && tile.y > H - 10){
+      tile.missed = true;
+      G.combo = 0; G.hearts--;
+      playMissBuzz();
+      setJudge('漏接冰塊！', '#fb7185');
+      updateHud();
+      if(G.hearts <= 0){ finishRun(false, '漏接太多琴塊，冰晶共鳴消散了……'); return; }
+    }
+
+    if(tile.y < H + 40 && tile.y + tile.h > -40){
+      anyActive = true;
+      // 繪製鋼琴塊本體（深海藍寶石＋冰晶亮邊）
+      gmCtx.save();
+      if(tile.hit && !tile.holding){
+        gmCtx.globalAlpha = 0.22;
+      }
+      const grad = gmCtx.createLinearGradient(x, tile.y, x, tile.y + tile.h);
+      if(tile.missed){
+        grad.addColorStop(0, '#7f1d1d'); grad.addColorStop(1, '#dc2626');
+      } else if(tile.holding){
+        grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#fde047');
+      } else {
+        grad.addColorStop(0, '#081b33');
+        grad.addColorStop(0.55, '#0f3057');
+        grad.addColorStop(1, '#164e63');
+      }
+      gmCtx.fillStyle = grad;
+      roundRect(gmCtx, x, tile.y, tw, tile.h, 10);
+      gmCtx.fill();
+
+      // 外框高光
+      gmCtx.strokeStyle = tile.holding ? '#fef08a' : 'rgba(103, 232, 249, 0.72)';
+      gmCtx.lineWidth = tile.holding ? 2.5 : 1.5;
+      roundRect(gmCtx, x, tile.y, tw, tile.h, 10);
+      gmCtx.stroke();
+
+      // 長條滑鍵的中央極光導引線與圓鈕
+      if(tile.isLong && !tile.missed){
+        gmCtx.strokeStyle = 'rgba(165, 243, 252, 0.75)';
+        gmCtx.lineWidth = 4;
+        gmCtx.beginPath();
+        gmCtx.moveTo(x + tw/2, tile.y + 18);
+        gmCtx.lineTo(x + tw/2, tile.y + tile.h - 22);
+        gmCtx.stroke();
+        gmCtx.fillStyle = '#fde047';
+        gmCtx.beginPath();
+        gmCtx.arc(x + tw/2, tile.y + tile.h - 22, 9, 0, Math.PI*2);
+        gmCtx.fill();
+      } else if(!tile.hit){
+        // 短鍵底緣冰晶符號
+        gmCtx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+        gmCtx.font = 'bold 14px sans-serif';
+        gmCtx.textAlign = 'center';
+        gmCtx.fillText('❄', x + tw/2, tile.y + tile.h - 14);
+      }
+      gmCtx.restore();
+    }
+  }
+
+  // 繪製冰晶爆裂粒子
+  for(let i = G.bursts.length - 1; i >= 0; i--){
+    const p = G.bursts[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt;
+    if(p.life <= 0){ G.bursts.splice(i, 1); continue; }
+    gmCtx.globalAlpha = p.life / p.max;
+    gmCtx.fillStyle = p.col;
+    gmCtx.beginPath(); gmCtx.arc(p.x, p.y, p.r, 0, Math.PI*2); gmCtx.fill();
+  }
+  gmCtx.globalAlpha = 1;
+
+  // 判定文字動畫
+  if(G.judgeT > 0){
+    G.judgeT -= dt;
+    gmCtx.save();
+    gmCtx.globalAlpha = Math.min(1, G.judgeT * 2.2);
+    gmCtx.font = '900 20px "Noto Sans TC", sans-serif';
+    gmCtx.textAlign = 'center';
+    gmCtx.fillStyle = G.judgeCol;
+    gmCtx.shadowColor = 'rgba(0,0,0,0.8)'; gmCtx.shadowBlur = 8;
+    gmCtx.fillText(G.judgeText, W/2, hy - 36 - (0.55 - G.judgeT)*24);
+    gmCtx.restore();
+  }
+
+  updateHud();
+
+  // 本輪結束判斷
+  const allDone = G.tiles.every(t => t.hit || t.missed || t.y > H);
+  if(allDone && !anyActive){
+    if(G.loopMode){
+      G.lap++;
+      G.speedMult = Math.min(1.85, G.speedMult + 0.14);
+      const nextChart = buildChart(G.song, 80);
+      G.tiles = nextChart.tiles;
+      G.scrolledPx = 0;
+      G.totalLenPx = nextChart.endDist;
+      setJudge(`第 ${G.lap} 輪加速！${G.speedMult.toFixed(2)}x`, '#fde047');
+    } else {
+      finishRun(true);
+    }
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+showMenu('select');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
