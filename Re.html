@@ -1,0 +1,1856 @@
+<!doctype html>
+<html lang="zh-Hant" data-font="large">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>中風復健影片門禁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#eef6f3; --card:#ffffff; --ink:#12312b; --muted:#4b6660;
+    --line:#cfe3dc; --primary:#0f766e; --primary-ink:#ffffff;
+    --accent:#d97706; --accent-bg:#fef3c7; --good:#15803d; --good-bg:#dcfce7;
+    --bad:#b91c1c; --bad-bg:#fee2e2; --soft:#e6f2ee; --chip:#e2efea;
+    --shadow:0 6px 24px rgba(15,60,52,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1a17; --card:#152824; --ink:#e8f4f0; --muted:#a7c4bb;
+      --line:#2a443d; --primary:#14b8a6; --primary-ink:#06231f;
+      --accent:#fbbf24; --accent-bg:#3a2c07; --good:#4ade80; --good-bg:#123524;
+      --bad:#f87171; --bad-bg:#3d1515; --soft:#1b332d; --chip:#1e3831;
+      --shadow:0 6px 24px rgba(0,0,0,.45);
+    }
+  }
+  html{font-size:18px}
+  html[data-font="xlarge"]{font-size:21px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    min-height:100dvh;display:flex;flex-direction:column;user-select:none;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  .hidden{display:none!important}
+
+  header{
+    position:sticky;top:0;z-index:30;background:var(--card);
+    border-bottom:2px solid var(--line);
+    padding:.6rem .9rem;display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;
+  }
+  .badge{
+    display:inline-flex;align-items:center;gap:.45rem;font-weight:900;
+    padding:.45rem .9rem;border-radius:999px;font-size:1rem;
+    background:var(--accent-bg);color:var(--accent);border:2px solid var(--accent);
+  }
+  .badge.unlocked{background:var(--good-bg);color:var(--good);border-color:var(--good)}
+  .badge svg{width:1.1em;height:1.1em;flex:none}
+  #progressText{font-size:1.15rem;font-weight:900}
+  #progressText .num{color:var(--primary)}
+  .dots{display:inline-flex;gap:.35rem;margin-left:.4rem;vertical-align:middle}
+  .dots i{width:.85rem;height:.85rem;border-radius:50%;background:var(--chip);border:2px solid var(--line);display:inline-block}
+  .dots i.on{background:var(--good);border-color:var(--good)}
+  .spacer{flex:1}
+  .today-chip{
+    font-weight:700;color:var(--muted);background:var(--chip);
+    padding:.45rem .85rem;border-radius:999px;font-size:.95rem;
+  }
+  #caregiverHoldBtn{
+    position:relative;overflow:hidden;border:2px solid var(--line);background:var(--soft);
+    color:var(--muted);font-weight:900;border-radius:.9rem;padding:.55rem 1rem;font-size:.95rem;
+    display:inline-flex;align-items:center;gap:.45rem;touch-action:none;
+  }
+  #caregiverHoldBtn svg{width:1.1em;height:1.1em}
+  #holdBar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--primary);opacity:.35;pointer-events:none}
+  #caregiverHoldBtn span{position:relative;z-index:1}
+
+  main{flex:1;width:100%;max-width:880px;margin:0 auto;padding:1rem .9rem 1.6rem;display:flex;flex-direction:column;justify-content:center}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:1.4rem;box-shadow:var(--shadow)}
+
+  /* Quiz */
+  #rehabView{display:flex;flex-direction:column;gap:1rem}
+  .prompt-row{display:flex;align-items:center;gap:.9rem;padding:1rem 1.1rem}
+  .step-num{
+    flex:none;width:2.6rem;height:2.6rem;border-radius:.9rem;background:var(--primary);
+    color:var(--primary-ink);font-weight:900;font-size:1.4rem;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #questionPrompt{margin:0;font-size:1.45rem;font-weight:900;line-height:1.35}
+  #questionTypeLabel{margin:.15rem 0 0;color:var(--muted);font-weight:700;font-size:.95rem}
+  #speakBtn{
+    margin-left:auto;flex:none;border:none;border-radius:1rem;background:var(--primary);
+    color:var(--primary-ink);font-weight:900;font-size:1.1rem;padding:.85rem 1.2rem;
+    display:inline-flex;align-items:center;gap:.5rem;
+  }
+  #speakBtn svg{width:1.3em;height:1.3em}
+  #speakBtn:active{transform:scale(.96)}
+
+  #stimulusCard{padding:1.4rem 1rem;text-align:center;min-height:11rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem}
+  .stimulus-emoji{
+    font-size:6.2rem;line-height:1.15;width:9.5rem;height:9.5rem;border-radius:2rem;
+    display:flex;align-items:center;justify-content:center;border:2px solid var(--line);
+  }
+  .stimulus-text{font-size:1.9rem;font-weight:900;line-height:1.5;max-width:34rem}
+  .stimulus-text.big{font-size:2.6rem;letter-spacing:.04em}
+  .stimulus-hint{color:var(--muted);font-weight:700;font-size:1.05rem}
+
+  #feedback{border-radius:1.1rem;padding:.9rem 1rem;text-align:center;font-size:1.3rem;font-weight:900;border:2px solid}
+  #feedback.good{background:var(--good-bg);color:var(--good);border-color:var(--good)}
+  #feedback.try{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+
+  #optionsGrid{display:grid;grid-template-columns:1fr;gap:.85rem}
+  @media (min-width:640px){#optionsGrid{grid-template-columns:repeat(3,1fr)}}
+  .option-btn{
+    background:var(--card);border:3px solid var(--line);border-radius:1.3rem;
+    padding:1.1rem .8rem;min-height:6.2rem;color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;
+    font-size:1.55rem;font-weight:900;line-height:1.35;box-shadow:var(--shadow);
+    transition:transform .12s ease,border-color .12s ease,background .12s ease;
+  }
+  .option-btn:active:not(:disabled){transform:scale(.97)}
+  .option-btn .opt-emoji{font-size:3.6rem;line-height:1.15}
+  .option-btn .opt-sub{font-size:.9rem;color:var(--muted);font-weight:700}
+  .option-btn.correct{border-color:var(--good);background:var(--good-bg)}
+  .option-btn.wrong{border-color:var(--bad);background:var(--bad-bg);opacity:.45}
+  .option-btn:disabled{cursor:default}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .shake{animation:shake .35s ease-in-out}
+  @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(21,128,61,.55)}70%{box-shadow:0 0 0 16px rgba(21,128,61,0)}100%{box-shadow:0 0 0 0 rgba(21,128,61,0)}}
+  .hint-pulse{animation:pulseRing 1.3s infinite;border-color:var(--good)!important;background:var(--good-bg)!important}
+  @media (prefers-reduced-motion:reduce){.shake,.hint-pulse{animation:none}}
+
+  /* Success / topic / recall shared */
+  .center-card{padding:2rem 1.4rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.1rem}
+  .big-check{
+    width:5.2rem;height:5.2rem;border-radius:50%;background:var(--good-bg);color:var(--good);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .big-check svg{width:3rem;height:3rem}
+  .center-card h2{margin:0;font-size:2.1rem;font-weight:900}
+  .center-card p{margin:0;font-size:1.25rem;font-weight:700;color:var(--muted);line-height:1.6}
+  .primary-btn{
+    border:none;border-radius:1.2rem;background:var(--primary);color:var(--primary-ink);
+    font-size:1.5rem;font-weight:900;padding:1.05rem 2rem;width:100%;max-width:26rem;
+    display:inline-flex;align-items:center;justify-content:center;gap:.6rem;
+  }
+  .primary-btn:active{transform:scale(.97)}
+  .primary-btn svg{width:1.25em;height:1.25em}
+
+  #topicView{display:flex;flex-direction:column;gap:1rem}
+  .topic-head{padding:1.1rem 1.2rem;text-align:center}
+  .topic-head h2{margin:0;font-size:1.8rem;font-weight:900}
+  .topic-head p{margin:.35rem 0 0;color:var(--muted);font-weight:700;font-size:1.05rem}
+  #topicGrid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+  .topic-btn{
+    border:3px solid var(--line);background:var(--card);border-radius:1.3rem;color:var(--ink);
+    padding:1.2rem .8rem;min-height:8.2rem;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;
+    font-size:1.6rem;font-weight:900;
+  }
+  .topic-btn:active{transform:scale(.97);border-color:var(--primary)}
+  /* 7 個主題：最後一個跨滿整列，大按鈕更好點 */
+  #topicGrid .topic-btn:last-child{grid-column:1/-1}
+  .topic-btn .t-emoji{font-size:3rem;line-height:1.15}
+  .topic-btn .t-sub{font-size:.9rem;color:var(--muted);font-weight:700}
+
+  /* Player */
+  #videoView{display:flex;flex-direction:column;gap:1rem}
+  .quota-bar{
+    display:flex;align-items:center;gap:.9rem;padding:.9rem 1.1rem;flex-wrap:wrap;
+    background:var(--good-bg);border:2px solid var(--good);border-radius:1.2rem;
+  }
+  .quota-num{
+    flex:none;width:3rem;height:3rem;border-radius:.9rem;background:var(--good);color:#fff;
+    font-size:1.5rem;font-weight:900;display:flex;align-items:center;justify-content:center;
+  }
+  .quota-text{font-size:1.2rem;font-weight:900}
+  .quota-sub{font-size:.95rem;font-weight:700;color:var(--muted)}
+  .timer-wrap{margin-left:auto;text-align:right}
+  #timerText{font-size:1.5rem;font-weight:900;font-variant-numeric:tabular-nums}
+  .timer-label{font-size:.85rem;font-weight:700;color:var(--muted)}
+  .timer-track{height:.65rem;border-radius:999px;background:var(--chip);overflow:hidden;border:1px solid var(--line)}
+  #timerFill{height:100%;width:100%;background:var(--primary);border-radius:999px;transition:width .3s linear}
+  #timerFill.low{background:var(--accent)}
+  .player-frame{
+    background:#000;border-radius:1.3rem;overflow:hidden;aspect-ratio:16/9;width:100%;
+    border:2px solid var(--line);position:relative;
+  }
+  .player-frame iframe,.player-frame>div{width:100%;height:100%;border:0;display:block}
+  .player-placeholder{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:.6rem;color:#e5e7eb;text-align:center;padding:1.5rem;font-weight:700;font-size:1.15rem;
+  }
+  .video-actions{display:grid;grid-template-columns:1fr;gap:.85rem}
+  @media (min-width:640px){.video-actions{grid-template-columns:2fr 1fr 1fr}}
+  .action-btn{
+    border-radius:1.2rem;font-size:1.35rem;font-weight:900;padding:1rem;
+    display:inline-flex;align-items:center;justify-content:center;gap:.55rem;border:3px solid var(--line);
+    background:var(--card);color:var(--ink);
+  }
+  .action-btn svg{width:1.2em;height:1.2em}
+  .action-btn:active{transform:scale(.97)}
+  .action-btn.main{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+  .now-playing{text-align:center;color:var(--muted);font-weight:700;font-size:1rem}
+
+  /* Recall */
+  #recallView .recall-options{display:grid;grid-template-columns:1fr;gap:.85rem;width:100%}
+  @media (min-width:640px){#recallView .recall-options{grid-template-columns:repeat(3,1fr)}}
+
+  /* Modals */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(6,24,20,.62);z-index:50;
+    display:flex;align-items:center;justify-content:center;padding:1rem;
+  }
+  .modal{
+    background:var(--card);color:var(--ink);border-radius:1.4rem;width:100%;
+    max-height:92dvh;overflow-y:auto;padding:1.4rem;box-shadow:var(--shadow);
+  }
+  .modal.small{max-width:24rem}
+  .modal.large{max-width:42rem}
+  .modal h3{margin:0;font-size:1.5rem;font-weight:900}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+  .close-btn{border:2px solid var(--line);background:var(--soft);color:var(--muted);border-radius:.8rem;width:2.8rem;height:2.8rem;font-size:1.3rem;font-weight:900}
+  .modal p.note{color:var(--muted);font-weight:700;line-height:1.65}
+  .pin-input{
+    width:100%;padding:.9rem;border:3px solid var(--line);border-radius:1rem;background:var(--bg);
+    color:var(--ink);text-align:center;font-size:1.8rem;font-weight:900;letter-spacing:.35em;font-family:inherit;
+  }
+  .error-text{color:var(--bad);font-weight:900;text-align:center}
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-bottom:1.1rem}
+  .stat-box{background:var(--soft);border:2px solid var(--line);border-radius:1rem;padding:.8rem .4rem;text-align:center}
+  .stat-box .s-label{font-size:.85rem;font-weight:900;color:var(--muted)}
+  .stat-box .s-value{font-size:1.7rem;font-weight:900;color:var(--primary);margin-top:.15rem}
+  .settings-grid{display:grid;grid-template-columns:1fr;gap:.9rem}
+  @media (min-width:560px){.settings-grid{grid-template-columns:1fr 1fr}}
+  .field{display:flex;flex-direction:column;gap:.35rem;font-weight:900}
+  .field small{color:var(--muted);font-weight:700}
+  .field input,.field select{
+    padding:.75rem .9rem;border:2px solid var(--line);border-radius:.9rem;background:var(--bg);
+    color:var(--ink);font-size:1.1rem;font-weight:700;font-family:inherit;min-height:3rem;
+  }
+  .switch-row{
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    background:var(--soft);border:2px solid var(--line);border-radius:1rem;padding:.8rem 1rem;font-weight:900;
+  }
+  .switch-row input{width:1.7rem;height:1.7rem;accent-color:var(--primary);flex:none}
+  .bank-box{background:var(--soft);border:2px solid var(--line);border-radius:1rem;padding:1rem;margin-top:1.1rem}
+  .bank-box h4{margin:0 0 .5rem;font-size:1.1rem;font-weight:900}
+  .bank-box ul{margin:0;padding-left:1.2rem;line-height:1.8;font-weight:700;color:var(--muted)}
+  .guide-box{background:var(--accent-bg);border:2px solid var(--accent);border-radius:1rem;padding:1rem;margin-top:1.1rem;line-height:1.75;font-weight:700}
+  .guide-box h4{margin:0 0 .4rem;font-size:1.1rem;font-weight:900}
+  .guide-box ol{margin:.3rem 0 .8rem;padding-left:1.3rem}
+  .modal-actions{display:flex;flex-direction:column;gap:.7rem;margin-top:1.2rem}
+  @media (min-width:560px){.modal-actions{flex-direction:row}}
+  .warn-btn{
+    border:3px solid var(--accent);background:var(--accent-bg);color:var(--accent);
+    border-radius:1.1rem;font-size:1.1rem;font-weight:900;padding:.9rem 1.2rem;
+  }
+  .save-btn{
+    flex:1;border:none;background:var(--primary);color:var(--primary-ink);
+    border-radius:1.1rem;font-size:1.25rem;font-weight:900;padding:.9rem 1.2rem;
+  }
+  #toast{
+    position:fixed;left:50%;transform:translateX(-50%);z-index:60;
+    bottom:calc(1.4rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);font-weight:900;font-size:1.1rem;
+    padding:.85rem 1.4rem;border-radius:1.1rem;box-shadow:var(--shadow);max-width:92vw;text-align:center;
+  }
+
+  @media (max-width:640px){
+    header{gap:.45rem;padding:.5rem .6rem}
+    .badge{font-size:.88rem;padding:.35rem .65rem}
+    #progressText{font-size:.98rem}
+    .today-chip{display:none}
+    #caregiverHoldBtn{font-size:.85rem;padding:.45rem .65rem;margin-left:auto}
+    main{justify-content:flex-start;padding:.7rem .6rem 1.2rem}
+    #rehabView{gap:.7rem}
+    .prompt-row{gap:.6rem;padding:.75rem .8rem;flex-wrap:wrap}
+    .step-num{width:2.1rem;height:2.1rem;font-size:1.15rem;border-radius:.7rem}
+    .prompt-row>div:nth-child(2){flex:1 1 9rem;min-width:0}
+    #questionPrompt{font-size:1.22rem}
+    #questionTypeLabel{font-size:.85rem}
+    #speakBtn{margin-left:0;padding:.6rem .85rem;font-size:1rem;border-radius:.85rem}
+    #stimulusCard{min-height:7.5rem;padding:1rem .7rem}
+    .stimulus-emoji{font-size:4.6rem;width:7.2rem;height:7.2rem}
+    .stimulus-text{font-size:1.55rem}
+    .stimulus-text.big{font-size:2.1rem}
+    .option-btn{min-height:4.4rem;font-size:1.35rem;padding:.8rem .6rem}
+    .option-btn .opt-emoji{font-size:2.8rem}
+    #feedback{font-size:1.1rem;padding:.7rem}
+    .topic-btn{min-height:6.2rem;font-size:1.3rem;padding:.8rem .4rem}
+    .topic-btn .t-emoji{font-size:2.2rem}
+    .quota-text{font-size:1.02rem}
+    #timerText{font-size:1.25rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div id="modeBadge" class="badge"></div>
+  <div id="progressText"></div>
+  <div class="spacer"></div>
+  <div class="today-chip">今日完成 <span id="todayTotalLabel">0</span> 題</div>
+  <button id="caregiverHoldBtn" type="button" title="長按 2 秒開啟家屬設定">
+    <span id="holdBar"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+    <span>家屬設定（長按）</span>
+  </button>
+</header>
+
+<main>
+  <!-- 復健題目 -->
+  <section id="rehabView">
+    <div class="card prompt-row">
+      <div class="step-num" id="stepNum">1</div>
+      <div>
+        <h1 id="questionPrompt">看圖片，選出正確的詞彙</h1>
+        <p id="questionTypeLabel"></p>
+      </div>
+      <button id="speakBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        唸題目
+      </button>
+    </div>
+    <div class="card" id="stimulusCard"></div>
+    <div id="feedback" class="hidden"></div>
+    <div id="optionsGrid"></div>
+  </section>
+
+  <!-- 解鎖成功 -->
+  <section id="successView" class="hidden">
+    <div class="card center-card">
+      <div class="big-check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h2>答對了！太棒了</h2>
+      <p>這一輪完成，可以看 <strong id="unlockedQuotaDisplay">2</strong> 支影片。<br />點下面的大按鈕，選想看的主題。</p>
+      <button id="enterTopicBtn" type="button" class="primary-btn">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        選影片來看
+      </button>
+    </div>
+  </section>
+
+  <!-- 選主題 -->
+  <section id="topicView" class="hidden">
+    <div class="card topic-head">
+      <h2>想看什麼影片？點一個</h2>
+      <p id="topicQuotaText"></p>
+    </div>
+    <div id="topicGrid"></div>
+    <button id="topicBackToQuizBtn" type="button" class="action-btn">先回去答題</button>
+  </section>
+
+  <!-- 播放影片 -->
+  <section id="videoView" class="hidden">
+    <div class="quota-bar">
+      <div class="quota-num" id="quotaNum">2</div>
+      <div>
+        <div class="quota-text" id="quotaText">本輪還可以看 2 支</div>
+        <div class="quota-sub">時間到會自動回到復健題</div>
+      </div>
+      <div class="timer-wrap">
+        <div id="timerText">3:00</div>
+        <div class="timer-label">這支還可看</div>
+      </div>
+    </div>
+    <div class="timer-track"><div id="timerFill"></div></div>
+    <div class="player-frame" id="playerFrame">
+      <div class="player-placeholder" id="playerPlaceholder">
+        <div style="font-size:3rem">📺</div>
+        <div>影片準備中，馬上就好…</div>
+      </div>
+      <div id="ytPlayerHost" class="hidden"></div>
+    </div>
+    <div class="now-playing" id="nowPlayingText"></div>
+    <div class="video-actions">
+      <button id="nextVideoBtn" type="button" class="action-btn main">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.5v13l9-6.5z"/><rect x="16.5" y="5.5" width="2.6" height="13" rx="1"/></svg>
+        換下一支
+      </button>
+      <button id="changeTopicBtn" type="button" class="action-btn">換主題</button>
+      <button id="backToQuizBtn" type="button" class="action-btn">回去答題</button>
+    </div>
+  </section>
+
+  <!-- 回想問題 -->
+  <section id="recallView" class="hidden">
+    <div class="card center-card">
+      <div style="font-size:3.4rem;line-height:1">💭</div>
+      <h2 id="recallQuestion">剛剛的影片好看嗎？</h2>
+      <p id="recallSub">點一個答案就可以，怎麼選都對。</p>
+      <div class="recall-options" id="recallOptions"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 家屬密碼 -->
+<div id="pinModal" class="modal-backdrop hidden">
+  <div class="modal small">
+    <div class="modal-head">
+      <h3>家屬驗證</h3>
+      <button id="closePinBtn" type="button" class="close-btn" aria-label="關閉">✕</button>
+    </div>
+    <p class="note" id="pinHint">請輸入家屬密碼（預設 1234，建議在設定裡改掉）。</p>
+    <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="密碼" autocomplete="off" />
+    <p id="pinError" class="error-text hidden">密碼不對，請再試一次。</p>
+    <div class="modal-actions">
+      <button id="confirmPinBtn" type="button" class="save-btn">確認進入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 家屬設定 -->
+<div id="settingsModal" class="modal-backdrop hidden">
+  <div class="modal large">
+    <div class="modal-head">
+      <h3>家屬設定</h3>
+      <button id="closeSettingsBtn" type="button" class="close-btn" aria-label="關閉">✕</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="s-label">今日完成題數</div><div class="s-value" id="statToday">0</div></div>
+      <div class="stat-box"><div class="s-label">一次答對率</div><div class="s-value" id="statAccuracy">—</div></div>
+      <div class="stat-box"><div class="s-label">今日解鎖輪數</div><div class="s-value" id="statRounds">0</div></div>
+    </div>
+
+    <div class="settings-grid">
+      <label class="field">每輪要答對幾題
+        <input id="setQuestionsPerRound" type="number" min="1" max="10" inputmode="numeric" />
+        <small>答對這個題數，才解鎖影片（1–10 題）</small>
+      </label>
+      <label class="field">每輪解鎖幾支影片
+        <input id="setVideosPerRound" type="number" min="1" max="10" inputmode="numeric" />
+        <small>看完就自動回到題目（1–10 支）</small>
+      </label>
+      <label class="field">每支影片最多看幾秒
+        <input id="setWatchSeconds" type="number" min="30" max="900" step="10" inputmode="numeric" />
+        <small id="watchSecondsHint">180 秒 = 3 分鐘，時間到自動鎖回題目</small>
+      </label>
+      <label class="field">家屬密碼
+        <input id="setPin" type="text" maxlength="8" inputmode="numeric" autocomplete="off" />
+        <small id="pinWarn">目前是預設密碼 1234，請改成家人記得的數字。</small>
+      </label>
+      <label class="field">題目類型
+        <select id="setQuizMode">
+          <option value="all">全部混合（推薦）</option>
+          <option value="dialogue">對話練習（情境對話＋句子完成）</option>
+          <option value="vocab">生活語彙（看圖選詞、看詞選圖、用途、分類）</option>
+          <option value="life">生活常識（順序、判斷、時間、錢與數量）</option>
+        </select>
+      </label>
+      <label class="field">難度
+        <select id="setDifficulty">
+          <option value="easy">簡單（選項差異大）</option>
+          <option value="normal">一般（推薦）</option>
+          <option value="hard">挑戰（選項很相近）</option>
+        </select>
+      </label>
+      <label class="field">字體大小
+        <select id="setFontSize">
+          <option value="large">大字</option>
+          <option value="xlarge">特大字</option>
+        </select>
+      </label>
+      <div class="switch-row">
+        <span>自動唸出題目</span>
+        <input id="setAutoSpeak" type="checkbox" />
+      </div>
+    </div>
+
+    <div class="bank-box">
+      <h4 id="bankTotalTitle">題庫</h4>
+      <ul id="bankBreakdown"></ul>
+      <p class="note" style="margin:.6rem 0 0">題目會輪流出、避免短期重複；全部出過一輪才會重新開始。影片是工具內建的 7 個主題清單（可愛寵物、台灣美食、風景旅遊、懷舊老歌、輕音樂、運動類、搞笑短劇），不用貼連結、不用搜尋，患者點主題就自動播放，播過的會先跳過。</p>
+    </div>
+
+    <div class="guide-box">
+      <h4>把平板鎖在這個畫面（重要）</h4>
+      網頁本身不能鎖住整台平板，要配合裝置設定，患者才不會跳出去滑其他 App：
+      <ol>
+        <li><strong>Android：</strong>用 Chrome 開啟本頁 → 選單「加到主畫面」→ 系統「設定 → 安全性 → 固定應用程式（App Pinning）」開啟並勾選取消固定前要求 PIN → 多工畫面點本頁圖示選「固定」。</li>
+        <li><strong>iPad：</strong>「設定 → 輔助使用 → 引導使用模式」開啟並設定密碼 → 開啟本頁後連按三下主畫面鍵／側邊按鈕啟動；結束時再連按三下輸入密碼。</li>
+      </ol>
+      設定和統計只存在這台平板的瀏覽器裡，換裝置不會跟著走。
+    </div>
+
+    <div class="modal-actions">
+      <button id="forceLockBtn" type="button" class="warn-btn">立即鎖回題目</button>
+      <button id="saveSettingsBtn" type="button" class="save-btn">儲存設定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<script>
+'use strict';
+/* ================= 題庫資料 =================
+   患者全程只能點選。題庫由結構化資料＋模板生成，
+   每一題的題幹＋答案都不重複，總數會顯示在家屬設定。 */
+
+// 生活物品：詞彙|圖片|類別|線索（線索不含答案本身）
+const ITEM_LINES = `
+蘋果|🍎|水果|紅紅的，咬起來脆脆甜甜
+香蕉|🍌|水果|黃色彎彎的，剝皮就能吃
+西瓜|🍉|水果|夏天吃，冰涼多汁的大水果
+葡萄|🍇|水果|一串一串，紫色圓圓的小果子
+橘子|🍊|水果|橙色的，剝開一瓣一瓣吃
+鳳梨|🍍|水果|外皮刺刺的，果肉酸酸甜甜
+草莓|🍓|水果|紅色小小的，表面有小籽
+芒果|🥭|水果|夏天盛產，香甜的黃色果肉
+檸檬|🍋|水果|黃色橢圓，味道很酸
+桃子|🍑|水果|粉紅色，表面毛毛的
+梨子|🍐|水果|水分很多，清脆甘甜
+櫻桃|🍒|水果|深紅色小果子，連著細細的梗
+番茄|🍅|蔬菜|紅色圓圓的，炒蛋很好吃
+玉米|🌽|蔬菜|黃色一粒一粒，長在棒子上
+紅蘿蔔|🥕|蔬菜|橘色長長的，兔子愛吃
+馬鈴薯|🥔|蔬菜|土黃色圓圓的，做薯條的原料
+洋蔥|🧅|蔬菜|一層一層，切的時候會流眼淚
+茄子|🍆|蔬菜|紫色長長的，煮起來軟軟的
+南瓜|🎃|蔬菜|橘色大大的，煮湯很甜
+青椒|🫑|蔬菜|綠色中空，炒肉絲常放
+小黃瓜|🥒|蔬菜|綠色細長，涼拌脆脆的
+花椰菜|🥦|蔬菜|像一棵小樹，綠色一朵一朵
+白飯|🍚|食物|三餐主食，配菜一起吃
+麵條|🍜|食物|長長的，煮湯麵或乾麵
+麵包|🍞|食物|早餐常吃，鬆鬆軟軟
+雞蛋|🥚|食物|母雞生的，煎或水煮都營養
+雞腿|🍗|食物|便當裡常有，肉質嫩嫩的
+牛肉|🥩|食物|紅色的肉，煮湯或炒菜
+披薩|🍕|食物|圓圓的餅皮，上面有起司
+漢堡|🍔|食物|兩片麵包夾著肉和生菜
+壽司|🍣|食物|日本料理，醋飯配生魚片
+餃子|🥟|食物|麵皮包餡，水煮或煎都好吃
+蛋糕|🍰|食物|生日時吃，甜甜的點心
+餅乾|🍪|食物|脆脆的點心，配茶一起吃
+開水|💧|飲料|口渴時喝，沒有味道
+牛奶|🥛|飲料|白色的，鈣質很多
+茶|🍵|飲料|用熱水泡葉子，清香解渴
+咖啡|☕|飲料|早上喝，提神的苦味飲料
+果汁|🧃|飲料|水果榨的，甜甜的
+汽水|🥤|飲料|有氣泡，喝了會打嗝
+狗|🐶|動物|人類的好朋友，會汪汪叫
+貓|🐱|動物|喜歡睡覺，會喵喵叫
+鳥|🐦|動物|有翅膀，在天上飛
+魚|🐟|動物|住在水裡，用鰓呼吸
+兔子|🐰|動物|耳朵長長的，愛吃紅蘿蔔
+豬|🐷|動物|粉紅色，鼻子圓圓的
+牛|🐮|動物|頭上有角，耕田又產奶
+羊|🐑|動物|身上有捲捲的毛
+馬|🐴|動物|跑得很快，可以騎
+雞|🐔|動物|早上啼叫，會生蛋
+鴨子|🦆|動物|嘴巴扁扁的，會游泳
+蝴蝶|🦋|動物|翅膀很美，在花叢飛舞
+公車|🚌|交通|在站牌等，很多人一起搭
+計程車|🚕|交通|黃色的，招手就會停
+捷運|🚇|交通|進站刷卡，速度很快
+火車|🚆|交通|在鐵軌上跑，載很多人
+飛機|✈️|交通|在天上飛，去很遠的地方
+船|🚢|交通|在海上航行
+腳踏車|🚲|交通|用腳踩，沒有引擎
+機車|🛵|交通|兩個輪子，台灣街頭很多
+汽車|🚗|交通|四個輪子，家人出遊開
+救護車|🚑|交通|載病人去醫院，會鳴笛
+衣服|👕|衣物|穿在上半身
+褲子|👖|衣物|穿在下半身
+鞋子|👟|衣物|出門穿在腳上
+帽子|🧢|衣物|戴在頭上遮太陽
+襪子|🧦|衣物|穿鞋前先穿在腳上
+外套|🧥|衣物|天氣冷時穿在最外面
+眼鏡|👓|衣物|戴在臉上，幫助看清楚
+口罩|😷|衣物|去醫院或人多時戴，遮住口鼻
+手套|🧤|衣物|天氣冷時戴在手上保暖
+圍巾|🧣|衣物|冬天圍在脖子上
+牙刷|🪥|衛生用品|刷牙時用，擠上牙膏
+肥皂|🧼|衛生用品|洗手洗澡，搓出泡泡
+衛生紙|🧻|衛生用品|擦手、擦嘴巴、上廁所用
+洗髮精|🧴|衛生用品|洗頭髮時用
+馬桶|🚽|衛生用品|上廁所坐的
+浴缸|🛁|衛生用品|裝滿水，泡澡放鬆
+淋浴|🚿|衛生用品|站著沖水洗澡
+鏡子|🪞|衛生用品|照出自己的樣子
+梳子|🪮|衛生用品|把頭髮梳整齊
+椅子|🪑|家具家電|累了坐下來休息
+床|🛏️|家具家電|晚上睡覺躺的
+沙發|🛋️|家具家電|客廳裡，軟軟的長椅
+電視|📺|家具家電|坐在客廳看新聞和節目
+電話|☎️|家具家電|放在家裡，撥號聊天
+手機|📱|家具家電|帶在身上，看影片打電話
+電腦|💻|家具家電|打字上網查資料
+電燈|💡|家具家電|天黑時打開，照亮房間
+時鐘|🕒|家具家電|看現在幾點幾分
+電風扇|🌀|家具家電|天氣熱時吹出涼風
+收音機|📻|家具家電|聽廣播和音樂
+相機|📷|家具家電|拍照留念
+眼睛|👁️|身體|用來看東西
+耳朵|👂|身體|用來聽聲音
+鼻子|👃|身體|用來聞味道、呼吸
+嘴巴|👄|身體|吃東西和說話用
+手|✋|身體|拿東西、寫字用
+腳|🦶|身體|走路站立用
+牙齒|🦷|身體|咬食物，每天要刷
+心臟|❤️|身體|在胸口，噗通噗通跳
+腦|🧠|身體|在頭裡面，想事情用
+膝蓋|🦵|身體|腿中間彎曲的地方
+手臂|💪|身體|肩膀到手腕之間
+舌頭|👅|身體|嚐味道，幫助說話
+醫院|🏥|場所|身體不舒服去看醫生
+學校|🏫|場所|小朋友上課讀書
+公園|⛲|場所|有大樹椅子，散步乘涼
+超市|🛒|場所|買菜買日用品
+餐廳|🍽️|場所|在外面吃飯的地方
+銀行|🏦|場所|存錢領錢
+郵局|🏣|場所|寄信寄包裹
+圖書館|📚|場所|借書看書，很安靜
+車站|🚉|場所|等火車搭車
+海邊|🏖️|場所|有沙灘海浪，吹海風
+山|⛰️|場所|高高的，爬上去看風景
+太陽|☀️|自然天氣|白天照亮大地，很溫暖
+月亮|🌙|自然天氣|晚上掛在天空
+星星|⭐|自然天氣|夜空一閃一閃
+下雨|🌧️|自然天氣|天空滴水，地面濕濕的
+雪|❄️|自然天氣|冬天白色冰晶飄落
+雲|☁️|自然天氣|白白的，飄在天空
+花|🌸|自然天氣|春天開，顏色漂亮有香味
+大樹|🌲|自然天氣|高高的，樹下可以乘涼
+草|🌿|自然天氣|綠綠的，長在地上
+河流|🏞️|自然天氣|水流過山谷和田野
+鑰匙|🔑|日常用品|開門鎖門要用
+錢包|👛|日常用品|裝錢和證件
+書|📖|日常用品|一頁一頁，閱讀故事
+筆|✏️|日常用品|寫字畫圖用
+紙|📄|日常用品|白白一張，寫字用
+碗|🥣|日常用品|裝飯裝湯
+湯匙|🥄|日常用品|舀湯喝
+筷子|🥢|日常用品|夾菜夾麵用
+剪刀|✂️|日常用品|剪紙剪布
+包包|👜|日常用品|出門裝東西背著
+手錶|⌚|日常用品|戴在手腕看時間
+拐杖|🦯|日常用品|走路不穩時扶著
+輪椅|🦽|日常用品|行動不便時坐著移動
+雨傘|☂️|日常用品|下雨天撐開擋雨
+`.trim().split('\n').map(function(line){
+  var p = line.split('|');
+  return { word:p[0], emoji:p[1], category:p[2], clue:p[3] };
+});
+
+// 情境對話：情境與對方說的話|正確回應|干擾1|干擾2
+const DIALOGUE_LINES = `
+店員問：「要喝什麼？」你會怎麼回答？|我要一杯水，謝謝|我要去睡覺了|今天天氣很好
+店員問：「內用還是外帶？」你會怎麼回答？|內用，謝謝|我今年六十歲|這件衣服很好看
+店員問：「要不要加辣？」你不吃辣，會怎麼回答？|不要辣，謝謝|多加一點辣椒|我喜歡下雨天
+店員問：「這是您的找錢。」你會怎麼回答？|謝謝你|我要去洗澡|這是我的鞋子
+老闆問：「今天的菜很新鮮，要買一點嗎？」你想買，會怎麼回答？|好，給我一斤|我不要看電視|現在幾點了
+店員問：「需要袋子嗎？」你需要，會怎麼回答？|需要，謝謝|我住在台北|這本書很好看
+服務生問：「請問幾位用餐？」你們有兩個人，會怎麼回答？|兩位，謝謝|我要一碗麵|明天見
+服務生問：「餐點還合口味嗎？」你覺得好吃，會怎麼回答？|很好吃，謝謝|我腳很痛|外面下雨了
+店員問：「要刷卡還是付現？」你想付現金，會怎麼回答？|付現金|我要去公園|這是誰的
+店員說：「不好意思，這個賣完了。」你會怎麼回答？|沒關係，我看別的|我要打電話|你好嗎
+店員問：「尺寸合適嗎？」你覺得太小，會怎麼回答？|有點小，有大一點的嗎|我吃飽了|今天星期幾
+櫃檯問：「請問要辦什麼業務？」你想領錢，會怎麼回答？|我想領錢|我要買麵包|這裡好熱
+店員問：「熱的還是冰的？」你想喝熱的，會怎麼回答？|熱的，謝謝|我要回家了|這是我的孫子
+老闆問：「要切小塊一點嗎？」你想要，會怎麼回答？|好，麻煩你了|我不喜歡貓|現在是晚上
+店員說：「歡迎光臨！」你會怎麼回應？|你好，我想買東西|我要去睡覺|這條路好長
+店員問：「還需要什麼嗎？」你不需要了，會怎麼回答？|不用了，謝謝|我要看醫生|這首歌很好聽
+醫生問：「哪裡不舒服？」你頭痛，會怎麼回答？|我頭痛|我想吃西瓜|今天天氣晴
+醫生問：「有在吃什麼藥嗎？」你有吃血壓藥，會怎麼回答？|有，我每天吃血壓藥|我喜歡散步|這件外套很暖
+護理師說：「請把袖子捲起來，量血壓。」你會怎麼做？|好，我捲起來|我要去買菜|這本書是我的
+醫生問：「昨晚睡得好嗎？」你睡不好，會怎麼回答？|睡不太好，一直醒來|我吃了一碗麵|外面有太陽
+醫生說：「要多喝水，多休息。」你會怎麼回答？|好，我會的，謝謝醫生|我要去唱歌|這是誰的傘
+家人問：「你哪裡痛？」你膝蓋痛，會怎麼回答？|我膝蓋痛|我想喝茶|今天是星期天
+護理師問：「今天有吃藥嗎？」你還沒吃，會怎麼回答？|還沒吃，我現在吃|我去過海邊|這首歌我喜歡
+醫生問：「食慾好嗎？」你吃得下，會怎麼回答？|還不錯，吃得下|我要搭公車|這是我的眼鏡
+家人說：「我扶你去廁所。」你想去，會怎麼回答？|好，謝謝你|我要看電視|這朵花很美
+醫生問：「頭會暈嗎？」你有一點暈，會怎麼回答？|有一點暈|我喜歡吃蘋果|現在是早上
+復健師說：「我們再練習走一趟。」你願意，會怎麼回答？|好，我試試看|我要買鞋子|這是誰的書
+家人問：「要不要喝點水？」你想喝，會怎麼回答？|好，給我一杯水|我要去學校|這條魚很大
+護理師說：「藥要飯後吃。」你會怎麼回答？|好，我吃完飯就吃|我要去公園玩|今天風很大
+醫生問：「手還會麻嗎？」你好一點了，會怎麼回答？|好一點了，沒那麼麻|我想吃蛋糕|這是我的帽子
+家人打電話來：「你吃飯了嗎？」你吃過了，會怎麼回答？|吃過了，剛吃完|我要去洗澡|這本書很好看
+兒子問：「媽，今天有沒有去散步？」你有去，會怎麼回答？|有，去公園走了一圈|我要買牛奶|現在下雨了
+女兒問：「週末我回去看你，好嗎？」你很開心，會怎麼回答？|好啊，我等你回來|這件衣服太小|我要睡覺了
+孫子說：「阿公，我考一百分！」你會怎麼回答？|你好棒，阿公很開心|我要去買菜|這是誰的電話
+家人問：「你想吃什麼？我買回去。」你想吃麵，會怎麼回答？|我想吃麵，謝謝|我要去醫院|今天好冷
+朋友打電話：「好久不見，最近好嗎？」你會怎麼回答？|我很好，你呢|我要一杯咖啡|這條路很長
+家人問：「藥吃了嗎？」你吃過了，會怎麼回答？|吃過了，別擔心|我想去海邊|這是我的包包
+鄰居說：「早安，今天天氣真好！」你會怎麼回答？|早安，真的很舒服|我要吃藥了|這是誰的狗
+家人問：「要不要我陪你去看醫生？」你想要，會怎麼回答？|好，有你陪我安心|我要買麵包|現在幾點了
+老伴問：「電視要看哪一台？」你想看新聞，會怎麼回答？|看新聞台就好|我要去洗頭|這朵花好香
+家人問：「冷不冷？要不要加外套？」你覺得冷，會怎麼回答？|有點冷，幫我拿外套|我想吃冰|這是我的鑰匙
+女兒問：「照片裡的人是誰？」是你的孫女，你會怎麼回答？|這是我的孫女|我要去搭車|今天星期五
+家人說：「慢慢來，不用急。」你會怎麼回答？|好，我慢慢來|我要吃西瓜|這首歌很好聽
+朋友問：「下次一起去喝茶好嗎？」你想去，會怎麼回答？|好啊，約個時間|我要去睡覺|這是誰的傘
+家人問：「今天心情怎麼樣？」你心情不錯，會怎麼回答？|還不錯，蠻開心的|我要買鞋子|外面下雨了
+司機問：「要去哪裡？」你要去醫院，會怎麼回答？|去醫院，謝謝|我要一碗飯|今天天氣好
+路人問：「請問車站在哪裡？」你知道在前面，會怎麼回答？|一直往前走就到了|我要喝水|這是我的書
+你迷路了，會怎麼向路人求助？|不好意思，請問這裡是哪裡|我要吃麵包|今天是星期一
+公車司機說：「請往裡面走。」你會怎麼回應？|好，謝謝|我要買蘋果|這件衣服好看
+捷運站員問：「需要幫忙嗎？」你需要，會怎麼回答？|需要，謝謝你|我要去睡覺|這是誰的貓
+司機問：「在這裡下車可以嗎？」可以，你會怎麼回答？|可以，就停這裡，謝謝|我要看電視|現在是晚上
+家人問：「我們搭計程車去，好嗎？」你同意，會怎麼回答？|好，搭計程車比較方便|我要吃藥|這朵花很美
+路人說：「小心，地上濕滑。」你會怎麼回答？|謝謝你提醒我|我要買牛奶|這是我的帽子
+售票員問：「要買到哪裡的票？」你要去台中，會怎麼回答？|一張到台中，謝謝|我要喝茶|今天好熱
+司機說：「到了，小心下車。」你會怎麼回答？|謝謝你，再見|我要去洗澡|這本書是我的
+家人問：「出門要帶傘嗎？」外面下雨，你會怎麼回答？|要，外面在下雨|我想吃蛋糕|這是誰的車
+路人問：「這班公車有到市場嗎？」有，你會怎麼回答？|有，坐這班就到了|我要睡覺了|今天星期三
+家人說：「今天太陽好大。」你會怎麼回答？|是啊，出門要戴帽子|我要吃藥了|這是我的眼鏡
+家人問：「外面冷嗎？」你覺得很冷，會怎麼回答？|很冷，要穿外套|我想喝果汁|這條魚很大
+鄰居問：「昨天下雨，你有淋濕嗎？」你沒有，會怎麼回答？|沒有，我有帶傘|我要去買菜|這首歌好聽
+家人說：「颱風要來了。」你會怎麼回答？|那我們把窗戶關好|我要吃麵|這是誰的書
+朋友問：「今天適合去散步嗎？」天氣很好，你會怎麼回答？|很適合，天氣很舒服|我要去醫院|這件外套很暖
+家人問：「要開冷氣嗎？」你覺得熱，會怎麼回答？|好，開一下比較涼|我想吃西瓜|現在是早上
+鄰居說：「昨晚風好大。」你會怎麼回答？|是啊，窗戶都響了|我要買鞋子|這是我的包包
+家人問：「明天會下雨嗎？」你看過預報，會下雨，會怎麼回答？|會，明天記得帶傘|我要喝咖啡|這朵花好香
+朋友說：「春天到了，花都開了。」你會怎麼回答？|真的，我們去公園看花|我要睡覺了|這是誰的狗
+家人問：「冬天到了，要注意什麼？」你會怎麼回答？|要注意保暖，別感冒|我要吃冰淇淋|這本書很好看
+鄰居問：「今天空氣好嗎？」你覺得不錯，會怎麼回答？|不錯，可以出去走走|我要吃藥了|現在幾點了
+家人說：「雨停了。」你會怎麼回答？|太好了，可以去散步了|我要買麵包|這是我的鑰匙
+朋友問：「夏天你喜歡吃什麼？」你喜歡西瓜，會怎麼回答？|我喜歡吃西瓜|我要去搭車|今天星期六
+你不小心撞到別人，會怎麼說？|對不起，你沒事吧|我要一杯水|今天天氣好
+別人幫你開門，你會怎麼說？|謝謝你|我要去睡覺|這是誰的書
+你想請家人幫忙拿水，會怎麼說？|可以幫我拿一杯水嗎|我要去公園|這件衣服好看
+你聽不清楚對方說話，會怎麼說？|不好意思，可以再說一次嗎|我要吃麵|現在是晚上
+你想休息一下，會怎麼說？|我想休息一下|我要買牛奶|這朵花很美
+你肚子餓了，會怎麼說？|我肚子餓了，想吃東西|我要去洗澡|這是誰的貓
+你想上廁所，會怎麼向家人說？|我想上廁所，扶我一下|我要看電視|今天星期二
+你覺得太吵了，會怎麼說？|有點吵，可以小聲一點嗎|我要吃蘋果|這是我的帽子
+別人送你禮物，你會怎麼說？|謝謝你，我很喜歡|我要去醫院|外面下雨了
+你遲到了，會怎麼說？|不好意思，我遲到了|我要喝茶|這本書是我的
+你想道謝，會怎麼說？|真的很謝謝你的幫忙|我要買鞋子|現在好冷
+你身體不舒服，想求助，會怎麼說？|我不舒服，可以陪我去看醫生嗎|我要吃蛋糕|這首歌好聽
+你想請對方說慢一點，會怎麼說？|可以說慢一點嗎，我聽不太清楚|我要去散步|這是誰的傘
+你想跟家人說晚安，會怎麼說？|晚安，早點休息|我要買菜|今天星期四
+你想誇獎孫子畫的圖，會怎麼說？|你畫得真好，很漂亮|我要吃藥了|這條路很長
+你想約朋友見面，會怎麼說？|我們找一天見面聊聊好嗎|我要睡覺了|這是我的眼鏡
+`.trim().split('\n').map(function(line){
+  var p = line.split('|');
+  return { prompt:p[0], correct:p[1], wrong:[p[2], p[3]] };
+});
+
+// 句子完成：句子（＿＿是要填的）|正確|干擾1|干擾2
+const SENTENCE_LINES = `
+我口渴了，想喝＿＿。|水|鞋子|書本
+下雨天出門，要帶＿＿。|雨傘|枕頭|湯匙
+刷牙的時候要用＿＿。|牙刷|筷子|鑰匙
+天氣冷的時候，要穿＿＿。|外套|泳衣|拖鞋
+我肚子餓了，想吃＿＿。|麵包|石頭|紙張
+睡覺的時候要蓋＿＿。|棉被|雨傘|報紙
+看書看不清楚，要戴＿＿。|眼鏡|手套|帽子
+出門買東西，要帶＿＿。|錢包|牙刷|毛巾
+洗手的時候要用＿＿。|肥皂|牙膏|洗髮精
+我累了，想坐＿＿休息。|椅子|桌子|櫃子
+早上起床，先去＿＿洗臉。|浴室|廚房|陽台
+煮飯的地方是＿＿。|廚房|臥室|浴室
+生病的時候要去看＿＿。|醫生|老師|司機
+天黑了，要打開＿＿。|電燈|冰箱|窗戶
+寫字的時候要用＿＿。|筆|湯匙|梳子
+吃飯的時候用＿＿夾菜。|筷子|剪刀|牙刷
+喝湯的時候用＿＿。|湯匙|叉子|吸管
+天氣熱的時候開＿＿吹涼。|電風扇|暖爐|烤箱
+腳冷的時候穿＿＿。|襪子|手套|圍巾
+頭冷的時候戴＿＿。|帽子|口罩|眼鏡
+我去市場買＿＿回來煮。|青菜|衣服|書本
+搭公車要先到＿＿等車。|站牌|醫院|學校
+寄信要去＿＿。|郵局|銀行|餐廳
+領錢要去＿＿。|銀行|郵局|公園
+借書要去＿＿。|圖書館|市場|車站
+運動散步去＿＿。|公園|醫院|銀行
+洗澡的時候用＿＿洗頭髮。|洗髮精|牙膏|肥皂
+上廁所要用＿＿擦乾淨。|衛生紙|報紙|毛巾
+感冒咳嗽，要戴＿＿。|口罩|帽子|手套
+走路不穩，可以扶＿＿。|拐杖|雨傘|掃把
+開門的時候要用＿＿。|鑰匙|湯匙|筆
+看新聞可以打開＿＿。|電視|冰箱|洗衣機
+聽音樂可以打開＿＿。|收音機|電風扇|冷氣
+拍照的時候用＿＿。|相機|電話|時鐘
+看時間可以看＿＿。|時鐘|鏡子|窗戶
+照鏡子可以看自己的＿＿。|臉|腳|背
+吃藥的時候配＿＿喝。|開水|咖啡|汽水
+早上起床要先＿＿。|刷牙洗臉|吃晚餐|看夜景
+晚上睡覺前要＿＿。|關燈|吃早餐|去上班
+過馬路要看＿＿。|紅綠燈|電視|時鐘
+騎機車要戴＿＿。|安全帽|草帽|泳帽
+游泳的時候穿＿＿。|泳衣|外套|雨衣
+冬天洗澡要用＿＿。|熱水|冰水|汽水
+切水果要用＿＿。|刀子|湯匙|筷子
+裝湯要用＿＿。|碗|盤子|杯子
+喝茶要用＿＿裝。|杯子|碗|盤子
+我喜歡在公園＿＿。|散步|睡覺|洗澡
+家人打電話來，我接起＿＿。|電話|電視|收音機
+`.trim().split('\n').map(function(line){
+  var p = line.split('|');
+  return { prompt:p[0], correct:p[1], wrong:[p[2], p[3]] };
+});
+
+// 日常順序與先後
+const SEQUENCE_LINES = `
+早上起床後，通常先做什麼？|刷牙洗臉|吃晚餐|睡午覺
+吃飯之前，要先做什麼？|洗手|刷牙|睡覺
+睡覺之前，通常先做什麼？|洗澡刷牙|吃早餐|去上班
+出門之前，要先檢查什麼？|有沒有帶鑰匙和錢包|電視關了沒|晚餐吃什麼
+下雨天回家後，先做什麼？|把傘晾乾|去睡覺|吃冰淇淋
+買菜回家後，先做什麼？|把菜放進冰箱|去看電影|洗衣服
+吃完飯後，通常做什麼？|收碗筷洗碗|煮飯|買菜
+運動完流汗後，要做什麼？|擦汗喝水|穿外套|吃藥
+洗衣服之前，要先做什麼？|把衣服分開|晾衣服|摺衣服
+衣服洗好之後，要做什麼？|拿去晾乾|放進洗衣機|買新衣服
+煮飯之前，要先做什麼？|洗米|吃飯|洗碗
+看醫生之前，要先做什麼？|掛號|領藥|回家
+看完醫生之後，要做什麼？|去領藥|掛號|量血壓
+搭公車之前，要先做什麼？|在站牌等車|下車|刷卡下車
+下公車之前，要做什麼？|按鈴提醒司機|買票|找座位
+過馬路之前，要先做什麼？|看紅綠燈|跑過去|閉眼睛
+刷牙的正確順序是？|擠牙膏再刷牙|先漱口再擠牙膏|先睡覺再刷牙
+洗澡的時候，通常先洗什麼？|先洗頭|先穿衣服|先擦乾身體
+起床之後，什麼時候吃早餐？|刷牙洗臉之後|睡覺之前|半夜
+吃藥通常在什麼時候？|照醫生說的時間|想吃就吃|半夜起來吃
+去市場買菜，通常在什麼時候？|早上|半夜|睡覺前
+小朋友上學，通常在什麼時候？|早上|晚上|半夜
+太陽下山之後，天會變怎樣？|變暗變黑|變亮|下雪
+一年之中，什麼季節最冷？|冬天|夏天|春天
+什麼季節最熱？|夏天|冬天|秋天
+花通常在什麼季節開得最漂亮？|春天|冬天|半夜
+中秋節通常吃什麼？|月餅|粽子|湯圓
+端午節通常吃什麼？|粽子|月餅|年糕
+過年的時候，長輩會給晚輩什麼？|紅包|雨傘|牙刷
+生日的時候，通常會吃什麼？|蛋糕|粽子|湯圓
+早上太陽升起，叫做什麼？|日出|日落|半夜
+傍晚太陽下山，叫做什麼？|日落|日出|中午
+一天之中，什麼時候吃午餐？|中午|早上|半夜
+睡午覺通常在什麼時候？|下午|早上|半夜
+洗完手之後，要做什麼？|擦乾手|再洗一次|去睡覺
+出門散步之前，要先穿什麼？|舒服的鞋子|泳衣|睡衣
+`.trim().split('\n').map(function(line){
+  var p = line.split('|');
+  return { prompt:p[0], correct:p[1], wrong:[p[2], p[3]] };
+});
+
+// 常識判斷：哪一句是對的
+const JUDGE_LINES = `
+哪一句是對的？|下雨天出門要帶傘|下雨天要穿泳衣出門|下雨天不用關窗戶
+哪一句是對的？|過馬路要走斑馬線|過馬路可以閉眼睛跑|紅燈的時候可以過馬路
+哪一句是對的？|吃飯前要洗手|吃飯前不用洗手|用髒手拿食物沒關係
+哪一句是對的？|藥要照醫生說的吃|藥可以隨便吃別人的|不舒服就自己加藥量
+哪一句是對的？|天氣冷要多穿衣服|天氣冷要吃冰降溫|冬天穿短袖最保暖
+哪一句是對的？|口渴要喝水|口渴要吃鹽巴|一天都不喝水沒關係
+哪一句是對的？|晚上睡覺要關燈休息|半夜起床去跑步最好|睡覺時開大燈比較好
+哪一句是對的？|騎機車要戴安全帽|騎機車不用戴安全帽|安全帽戴在手上就好
+哪一句是對的？|食物放冰箱比較保鮮|食物放太陽下比較新鮮|過期的食物可以吃
+哪一句是對的？|刷牙可以保護牙齒|不用刷牙牙齒也會好|用糖果刷牙最好
+哪一句是對的？|運動對身體好|整天躺著最健康|散步對身體不好
+哪一句是對的？|看不清楚要戴眼鏡|眼鏡戴在腳上|閉眼睛看書最好
+哪一句是對的？|火很燙，不能用手摸|火可以隨便摸|玩火很安全
+哪一句是對的？|刀子很利，要小心拿|刀子可以拿來玩|剪刀可以對著人
+哪一句是對的？|陌生人給的東西不要隨便吃|陌生人叫你上車就上車|不認識的人可以隨便跟他走
+哪一句是對的？|不舒服要告訴家人|不舒服要忍著不說|生病不用看醫生
+哪一句是對的？|洗澡水太燙會燙傷|用滾水洗澡最舒服|冬天用冰水洗澡最好
+哪一句是對的？|走路要看路，小心跌倒|走路看手機最安全|閉眼睛走路沒關係
+哪一句是對的？|垃圾要丟進垃圾桶|垃圾隨便丟地上|垃圾丟進河裡就好
+哪一句是對的？|排隊要一個一個來|排隊可以插隊|推開別人先買最好
+哪一句是對的？|借東西要還|借的東西不用還|拿別人的東西不用說
+哪一句是對的？|說話要有禮貌|大聲罵人很有禮貌|不理人最有禮貌
+哪一句是對的？|太陽從東邊升起|太陽從西邊升起|太陽半夜升起
+哪一句是對的？|一年有四個季節|一年有十個季節|一年只有夏天
+哪一句是對的？|一星期有七天|一星期有十天|一星期有三天
+哪一句是對的？|一天有二十四小時|一天有十小時|一天有一百小時
+哪一句是對的？|魚住在水裡|魚住在樹上|魚在天上飛
+哪一句是對的？|鳥會飛|鳥住在水裡|鳥用四隻腳跑
+哪一句是對的？|冰淇淋放久了會融化|冰淇淋越放越硬|冰淇淋要用煮的
+哪一句是對的？|熱湯要慢慢喝|熱湯大口灌最好|燙的食物馬上吞下去
+哪一句是對的？|出門要鎖門|出門不用鎖門也沒關係|鑰匙插在門上最安全
+哪一句是對的？|打電話要先撥號碼|電話不用號碼就能打|對著電視說話就是打電話
+哪一句是對的？|看電視太久眼睛會累|看電視越久眼睛越好|眼睛累了要繼續看
+哪一句是對的？|水果洗過再吃比較乾淨|水果不用洗直接吃最好|水果要用肥皂洗
+哪一句是對的？|跌倒受傷要擦藥看醫生|受傷流血不用管|傷口用泥土敷最好
+哪一句是對的？|晚上出門要走明亮的路|晚上走暗巷最安全|天黑不用開燈走路
+`.trim().split('\n').map(function(line){
+  var p = line.split('|');
+  return { prompt:p[0], correct:p[1], wrong:[p[2], p[3]] };
+});
+
+// 時間與生活作息（手寫部分，星期與時鐘由模板生成）
+const TIME_LINES = `
+一般人早上起床，大約是幾點？|早上七點左右|半夜兩點|晚上十一點
+吃午餐大約是幾點？|中午十二點左右|早上五點|半夜十二點
+吃晚餐大約是幾點？|晚上六點左右|早上六點|下午兩點
+晚上睡覺大約是幾點？|晚上十點左右|中午十二點|早上八點
+小朋友上學大約是幾點出門？|早上七點多|晚上九點|半夜一點
+太陽升起大約是什麼時候？|清晨|半夜|傍晚
+太陽下山大約是什麼時候？|傍晚|清晨|中午
+一天裡面，什麼時候最亮？|中午|半夜|清晨
+「下午三點」也可以說是幾點？|十五點|十三點|十七點
+「晚上八點」也可以說是幾點？|二十點|十八點|二十二點
+「早上九點」是上午還是下午？|上午|下午|半夜
+「下午兩點」是上午還是下午？|下午|上午|清晨
+`.trim().split('\n').map(function(line){
+  var p = line.split('|');
+  return { prompt:p[0], correct:p[1], wrong:[p[2], p[3]] };
+});
+
+/* ================= 題庫生成 ================= */
+const TYPE_LABELS = {
+  pic2word:'看圖選詞', word2pic:'看詞選圖', clue:'想一想・物品用途', category:'分類練習',
+  dialogue:'情境對話', sentence:'句子完成', sequence:'日常順序', judge:'常識判斷',
+  time:'時間星期', money:'錢與數量'
+};
+const MODE_TYPES = {
+  all: Object.keys(TYPE_LABELS),
+  dialogue: ['dialogue','sentence'],
+  vocab: ['pic2word','word2pic','clue','category'],
+  life: ['sequence','judge','time','money']
+};
+const CATEGORIES = [];
+ITEM_LINES.forEach(function(it){ if (CATEGORIES.indexOf(it.category) < 0) CATEGORIES.push(it.category); });
+
+function buildQuestionBank(){
+  const bank = [];
+  function add(q){ q.id = q.type + '-' + bank.length; bank.push(q); }
+
+  // 物品題：每樣物品生成 4 種不同題型
+  ITEM_LINES.forEach(function(it){
+    add({ type:'pic2word', prompt:'看圖片，選出正確的詞彙',
+          stimulus:{kind:'emoji', value:it.emoji, category:it.category},
+          correct:it.word, item:it, optionKind:'word',
+          speak:'看圖片，選出正確的詞彙。提示：' + it.clue });
+    add({ type:'word2pic', prompt:'看詞彙，選出正確的圖片',
+          stimulus:{kind:'text', value:it.word, big:true},
+          correct:it.emoji, item:it, optionKind:'emoji',
+          speak:'看詞彙，選出正確的圖片。' + it.word });
+    add({ type:'clue', prompt:'想一想，這是什麼？',
+          stimulus:{kind:'text', value:it.clue},
+          correct:it.word, item:it, optionKind:'word',
+          speak:'想一想，這是什麼？' + it.clue });
+    add({ type:'category', prompt:'「' + it.word + '」是哪一類？',
+          stimulus:{kind:'emoji', value:it.emoji, category:it.category},
+          correct:it.category, item:it, optionKind:'category',
+          speak:it.word + '，是哪一類？' });
+  });
+
+  DIALOGUE_LINES.forEach(function(d){
+    add({ type:'dialogue', prompt:'情境對話，選出最合適的回答',
+          stimulus:{kind:'text', value:d.prompt}, correct:d.correct, wrong:d.wrong,
+          speak:d.prompt });
+  });
+  SENTENCE_LINES.forEach(function(s){
+    add({ type:'sentence', prompt:'選出正確的詞，把句子完成',
+          stimulus:{kind:'text', value:s.prompt}, correct:s.correct, wrong:s.wrong,
+          speak:s.prompt.replace('＿＿','什麼') });
+  });
+  SEQUENCE_LINES.forEach(function(s){
+    add({ type:'sequence', prompt:'日常順序，選出正確答案',
+          stimulus:{kind:'text', value:s.prompt}, correct:s.correct, wrong:s.wrong,
+          speak:s.prompt });
+  });
+  JUDGE_LINES.forEach(function(s){
+    add({ type:'judge', prompt:'哪一句是對的？',
+          stimulus:{kind:'text', value:'想一想，選出正確的那一句'},
+          correct:s.correct, wrong:s.wrong,
+          speak:'哪一句是對的？選出正確的那一句。' });
+  });
+  TIME_LINES.forEach(function(s){
+    add({ type:'time', prompt:'時間與作息，選出正確答案',
+          stimulus:{kind:'text', value:s.prompt}, correct:s.correct, wrong:s.wrong,
+          speak:s.prompt });
+  });
+
+  // 星期模板題
+  const WEEK = ['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+  WEEK.forEach(function(day, i){
+    const tomorrow = WEEK[(i + 1) % 7];
+    const yesterday = WEEK[(i + 6) % 7];
+    add({ type:'time', prompt:'星期練習，選出正確答案',
+          stimulus:{kind:'text', value:'今天是' + day + '，明天是星期幾？'},
+          correct:tomorrow,
+          wrong:[WEEK[(i + 2) % 7], WEEK[(i + 4) % 7]],
+          speak:'今天是' + day + '，明天是星期幾？' });
+    add({ type:'time', prompt:'星期練習，選出正確答案',
+          stimulus:{kind:'text', value:'昨天是' + day + '，今天是星期幾？'},
+          correct:tomorrow,
+          wrong:[yesterday, WEEK[(i + 3) % 7]],
+          speak:'昨天是' + day + '，今天是星期幾？' });
+  });
+
+  // 時鐘模板題
+  const CLOCKS = ['🕐','🕑','🕒','🕓','🕔','🕕','🕖','🕗','🕘','🕙','🕚','🕛'];
+  const HOUR_WORDS = ['一點','兩點','三點','四點','五點','六點','七點','八點','九點','十點','十一點','十二點'];
+  CLOCKS.forEach(function(clock, i){
+    add({ type:'time', prompt:'看時鐘，現在是幾點？',
+          stimulus:{kind:'emoji', value:clock, category:'時間'},
+          correct:HOUR_WORDS[i],
+          wrong:[HOUR_WORDS[(i + 1) % 12], HOUR_WORDS[(i + 11) % 12]],
+          speak:'看時鐘，現在是幾點？' });
+  });
+
+  // 錢與數量模板題（日常生活應用，參數組合皆不重複）
+  function moneyWrong(ans, step){
+    const a = ans + step, b = ans - step;
+    return [String(a) + ' 元', String(b > 0 ? b : ans + step * 2) + ' 元'];
+  }
+  const buyItems = ['一顆蘋果','一顆橘子','一瓶牛奶','一個麵包','一包餅乾','一杯豆漿','一顆茶葉蛋','一串香蕉'];
+  [10,15,20,25,30,35,40,45].forEach(function(price, i){
+    add({ type:'money', prompt:'買東西算錢，選出正確答案',
+          stimulus:{kind:'text', value:'買' + buyItems[i] + ' ' + price + ' 元，給老闆 50 元，要找回多少錢？'},
+          correct:String(50 - price) + ' 元', wrong:moneyWrong(50 - price, 5),
+          speak:'買' + buyItems[i] + price + '元，給老闆五十元，要找回多少錢？' });
+  });
+  [55,60,65,70,75,80,85,90].forEach(function(price, i){
+    add({ type:'money', prompt:'買東西算錢，選出正確答案',
+          stimulus:{kind:'text', value:'買' + buyItems[i] + '和一杯茶，一共 ' + price + ' 元，給老闆 100 元，要找回多少錢？'},
+          correct:String(100 - price) + ' 元', wrong:moneyWrong(100 - price, 5),
+          speak:'一共' + price + '元，給老闆一百元，要找回多少錢？' });
+  });
+  const countItems = [
+    ['蘋果','顆'],['橘子','顆'],['雞蛋','顆'],['餅乾','片'],
+    ['糖果','顆'],['水餃','顆'],['葡萄','顆'],['草莓','顆']
+  ];
+  [[3,2],[4,3],[5,2],[2,6],[7,3],[6,4],[8,2],[5,5]].forEach(function(pair, i){
+    const it = countItems[i], ans = pair[0] + pair[1];
+    add({ type:'money', prompt:'數一數，選出正確答案',
+          stimulus:{kind:'text', value:'盤子裡有 ' + pair[0] + ' ' + it[1] + it[0] + '，又放了 ' + pair[1] + ' ' + it[1] + '，一共有幾' + it[1] + '？'},
+          correct:String(ans) + ' ' + it[1],
+          wrong:[String(ans + 1) + ' ' + it[1], String(ans - 1) + ' ' + it[1]],
+          speak:'盤子裡有' + pair[0] + it[1] + it[0] + '，又放了' + pair[1] + it[1] + '，一共有幾' + it[1] + '？' });
+  });
+  [[10,3],[12,4],[9,2],[15,5],[8,3],[20,6],[14,4],[11,5]].forEach(function(pair, i){
+    const it = countItems[i], ans = pair[0] - pair[1];
+    add({ type:'money', prompt:'數一數，選出正確答案',
+          stimulus:{kind:'text', value:'有 ' + pair[0] + ' ' + it[1] + it[0] + '，吃掉 ' + pair[1] + ' ' + it[1] + '，還剩幾' + it[1] + '？'},
+          correct:String(ans) + ' ' + it[1],
+          wrong:[String(ans + 1) + ' ' + it[1], String(ans + 2) + ' ' + it[1]],
+          speak:'有' + pair[0] + it[1] + it[0] + '，吃掉' + pair[1] + it[1] + '，還剩幾' + it[1] + '？' });
+  });
+  [[2,30],[3,20],[2,45],[4,25],[3,35],[2,60],[5,20],[4,15]].forEach(function(pair, i){
+    const ans = pair[0] * pair[1];
+    add({ type:'money', prompt:'買東西算錢，選出正確答案',
+          stimulus:{kind:'text', value:buyItems[i] + ' ' + pair[1] + ' 元，買 ' + pair[0] + ' 份，一共多少錢？'},
+          correct:String(ans) + ' 元', wrong:moneyWrong(ans, 10),
+          speak:buyItems[i] + pair[1] + '元，買' + pair[0] + '份，一共多少錢？' });
+  });
+  const comparePairs = [[5,8],[12,9],[7,7],[20,15],[6,11],[30,25],[9,4],[14,18]];
+  comparePairs.forEach(function(pair, i){
+    const it = countItems[i];
+    const correct = pair[0] > pair[1] ? '左邊比較多' : (pair[0] < pair[1] ? '右邊比較多' : '兩邊一樣多');
+    const all = ['左邊比較多','右邊比較多','兩邊一樣多'].filter(function(x){ return x !== correct; });
+    add({ type:'money', prompt:'比一比，選出正確答案',
+          stimulus:{kind:'text', value:'左邊有 ' + pair[0] + ' ' + it[1] + it[0] + '，右邊有 ' + pair[1] + ' ' + it[1] + '，哪邊比較多？'},
+          correct:correct, wrong:all,
+          speak:'左邊有' + pair[0] + it[1] + it[0] + '，右邊有' + pair[1] + it[1] + '，哪邊比較多？' });
+  });
+  const coinQs = [
+    ['一個 10 元硬幣，可以換幾個 5 元硬幣？','2 個',['3 個','5 個']],
+    ['兩個 10 元硬幣，一共是多少錢？','20 元',['10 元','30 元']],
+    ['一張 100 元鈔票，可以換幾張 50 元？','2 張',['5 張','10 張']],
+    ['五個 10 元硬幣，一共是多少錢？','50 元',['40 元','60 元']],
+    ['買 30 元的東西，給 3 個 10 元，夠不夠？','剛剛好',['不夠','多給了']],
+    ['一打雞蛋是幾顆？','12 顆',['10 顆','6 顆']],
+    ['半打雞蛋是幾顆？','6 顆',['12 顆','3 顆']],
+    ['一星期有幾天？','7 天',['5 天','10 天']]
+  ];
+  coinQs.forEach(function(c){
+    add({ type:'money', prompt:'生活數量，選出正確答案',
+          stimulus:{kind:'text', value:c[0]}, correct:c[1], wrong:c[2], speak:c[0] });
+  });
+
+  return bank;
+}
+const QUESTION_BANK = buildQuestionBank();
+
+/* ================= 內建影片主題（不用貼連結、不用搜尋） =================
+   每類多支輪播，播過的先跳過；某支無法嵌入時自動跳下一支。 */
+const VIDEO_TOPICS = [
+  { id:'pets', name:'可愛寵物', emoji:'🐶', videos:[
+    { id:'_9LOcm5yZug', title:'視摸可愛的狗狗貓貓精華合輯' },
+    { id:'KNgYZchjh78', title:'可愛小狗讓三隻小貓躺在身上' },
+    { id:'oJUDv8eLcXc', title:'三隻毛孩玩疊疊樂互舔毛' },
+    { id:'8rSH8-pbHZ0', title:'小貓小狗一起玩耍' },
+    { id:'zXV5wl5gs0g', title:'可愛又搞笑的動物寶寶' },
+    { id:'zd3DqXMD1rQ', title:'貓咪狗狗搞笑合輯' },
+    { id:'Vv8BUVkERjA', title:'一小時萌寵時光' },
+    { id:'NP8Pr6gXtR8', title:'可愛貓狗排行榜' },
+    { id:'J3yoCxrc-7M', title:'小貓小狗萌翻天' }
+  ]},
+  { id:'food', name:'台灣美食', emoji:'🍜', videos:[
+    { id:'60WH1bYNDr0', title:'熱門台灣小吃：鮪魚飯湯、牛肉湯、肉粿' },
+    { id:'87kuXlToxpc', title:'台灣夜市 21 樣人氣小吃' },
+    { id:'xRnK7NUSnRg', title:'台灣街頭小吃精選' },
+    { id:'fLIgb2QoqD4', title:'台北寧夏夜市必吃美食' },
+    { id:'R89_tYwBCgY', title:'台南夜市在地人推薦小吃' },
+    { id:'-LD_Knv38DA', title:'艋舺夜市古早味小吃' },
+    { id:'2LXIfCWSspg', title:'基隆廟口夜市小吃指南' }
+  ]},
+  { id:'scenery', name:'風景旅遊', emoji:'🏞️', videos:[
+    { id:'iSgIBFBIeug', title:'美麗台灣空拍風景與放鬆音樂' },
+    { id:'Weu3QuYRtOM', title:'小琉球海灘療癒風景' },
+    { id:'uqPi_qQS0jI', title:'大溪韭菜花海療癒風景' },
+    { id:'rTiIw8HAnYU', title:'台灣森林瀑布與吉他音樂' },
+    { id:'UqcV-2J7WcA', title:'北得拉曼巨木與峽谷空拍' },
+    { id:'tSDP6CyohN8', title:'澎湖海岸線空拍風光' },
+    { id:'72G5iraG2-4', title:'墾丁蔚藍海岸空拍' },
+    { id:'SsAdEhOa4y8', title:'台灣山海風景精選' },
+    { id:'NSzFMlGgBUE', title:'台灣風景療癒音樂' },
+    { id:'_vF7JCsq9_E', title:'飛越台灣山海之美' }
+  ]},
+  { id:'oldsongs', name:'懷舊老歌', emoji:'🎵', videos:[
+    { id:'fMx9FBJ-ds4', title:'懷舊老歌四十首經典金曲' },
+    { id:'Cmxsu_qVjVU', title:'李逸懷舊金曲精選' },
+    { id:'q3Y4xu7ab-I', title:'八九零年代華語懷舊金曲' },
+    { id:'RcHH9oTSxFY', title:'國語老歌精選二十二首' },
+    { id:'PgMrc1KGLVo', title:'懷念國語老歌鋼琴演奏' },
+    { id:'bnDEhEdSN60', title:'薩克斯風懷舊金曲：綠島小夜曲' }
+  ]},
+  { id:'lightmusic', name:'輕音樂', emoji:'🎹', videos:[
+    { id:'MSSvjebJhgg', title:'台語經典鋼琴合輯：望春風、雨夜花' },
+    { id:'WQdCQ--YzQY', title:'國語經典鋼琴合輯：綠島小夜曲' },
+    { id:'3mvx9HlhFsk', title:'療癒鋼琴輕音樂合輯' },
+    { id:'9zulCUMF3hU', title:'早晨鋼琴輕音樂' },
+    { id:'TrUcrVwODwM', title:'薩克斯風老歌輕音樂' },
+    { id:'HkX7I7-abuQ', title:'薩克斯風懷舊輕音樂' },
+    { id:'7yIov7bMOuM', title:'懷舊薩克斯金曲演奏' },
+    { id:'3ffY10m5BN4', title:'台語老歌薩克斯風演奏' }
+  ]},
+  { id:'sports', name:'運動類', emoji:'⚾', videos:[
+    { id:'eWf7d1aLvk8', title:'中職例行賽十大好球' },
+    { id:'vDjA4qhH33k', title:'中職明星賽十大精彩好球' },
+    { id:'iAetPACUPdk', title:'富邦對統一全場精華' },
+    { id:'K7FO7TaUg5Y', title:'中信對統一全場精華' },
+    { id:'k7j5ptRuRGQ', title:'中華隊十大全壘打時刻' },
+    { id:'wyBfUCLPzi8', title:'NBA歷年精彩灌籃回顧' },
+    { id:'miz8hqGzhos', title:'NBA二十大灌籃' },
+    { id:'j4Dyocf4M0Y', title:'戴資穎十大精彩好球' },
+    { id:'uc4IVwtGkTc', title:'王齊麟、李洋奧運金牌精華' },
+    { id:'VtMOncAhHPQ', title:'許昕桌球神球集錦' }
+  ]},
+  { id:'comedy', name:'搞笑短劇', emoji:'😂', videos:[
+    { id:'bM40ojPadw0', title:'沈騰、馬麗小品《寒舍不寒》' },
+    { id:'ckZW8cCyCow', title:'賈玲小品《真假老師》' },
+    { id:'CBLAYHdvRjg', title:'沈騰、馬麗小品《占位子》' },
+    { id:'gbWKpqfD4-0', title:'賈玲小品《啼笑皆非》' },
+    { id:'-tKt8iOPegA', title:'趙本山小品《同桌的你》' },
+    { id:'pEE-PoymI9c', title:'趙本山經典小品《賣拐》' },
+    { id:'Fz35aLYgGn4', title:'岳雲鵬、孫越相聲《敗家子》' },
+    { id:'5f95e2sELc8', title:'反詐小品《你別騙我》' },
+    { id:'2UreAFUU1To', title:'閩南語搞笑短劇：搭車' },
+    { id:'IgxyezRTYy4', title:'閩南語搞笑短劇：常回家看看' }
+  ]}
+];
+
+// 看完影片的回想問題（點選即可，怎麼選都對，練習表達）
+const RECALL_QUESTIONS = [
+  { q:'剛剛的影片好看嗎？', options:['好看','還可以','不太喜歡'] },
+  { q:'你想再看這類影片嗎？', options:['想再看','都可以','先不要'] },
+  { q:'看完心情怎麼樣？', options:['開心','放鬆','想休息'] },
+  { q:'剛剛有看到喜歡的畫面嗎？', options:['有','還好','沒注意'] },
+  { q:'這支影片的聲音好聽嗎？', options:['好聽','還可以','太吵了'] },
+  { q:'你記得剛剛看到什麼嗎？', options:['記得','有一點','忘記了'] }
+];
+const RECALL_BY_TOPIC = {
+  pets:{ q:'剛剛看到什麼動物？', options:['狗狗','貓咪','其他動物'] },
+  food:{ q:'剛剛看到什麼好吃的？', options:['夜市小吃','麵食','點心'] },
+  scenery:{ q:'剛剛看到什麼風景？', options:['山','海','花草樹木'] },
+  oldsongs:{ q:'剛剛的歌你熟悉嗎？', options:['很熟悉','有一點','沒聽過'] },
+  lightmusic:{ q:'剛剛的音樂聽起來怎麼樣？', options:['很放鬆','很好聽','想睡覺'] },
+  sports:{ q:'剛剛看到什麼運動？', options:['棒球','籃球','羽球、桌球'] },
+  comedy:{ q:'剛剛的短劇好笑嗎？', options:['很好笑','還可以','沒看懂'] }
+};
+
+/* ================= 狀態（存在這台平板的瀏覽器） ================= */
+const STORAGE_KEY = 'rehab_gate_v2';
+const DEFAULT_STATE = {
+  settings:{ questionsPerRound:2, videosPerRound:2, watchSeconds:180, pin:'1234',
+             quizMode:'all', difficulty:'normal', fontSize:'large', autoSpeak:true },
+  stats:{ date:'', todayCompleted:0, firstTryCorrect:0, totalAnswered:0, roundsUnlocked:0 },
+  session:{ roundCorrect:0, quotaLeft:0, videosStarted:0 },
+  usedQuestionIds:[], seenVideoIds:[]
+};
+function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+function loadState(){
+  let parsed = null;
+  try { parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch(e){}
+  if (!parsed){
+    // 從舊版檔案的設定接續（家屬不用重新設定）
+    try {
+      const old = JSON.parse(localStorage.getItem('aphasia_rehab_gatekeeper_v1') || 'null');
+      if (old && old.settings){
+        parsed = { settings:{
+          questionsPerRound: old.settings.questionsPerRound,
+          videosPerRound: old.settings.videosPerRound,
+          pin: old.settings.pin
+        }};
+      }
+    } catch(e){}
+  }
+  const merged = {
+    settings: Object.assign({}, DEFAULT_STATE.settings, parsed && parsed.settings),
+    stats: Object.assign({}, DEFAULT_STATE.stats, parsed && parsed.stats),
+    session: Object.assign({}, DEFAULT_STATE.session, parsed && parsed.session),
+    usedQuestionIds: (parsed && parsed.usedQuestionIds) || [],
+    seenVideoIds: (parsed && parsed.seenVideoIds) || []
+  };
+  if (merged.stats.date !== todayStr()){
+    merged.stats = { date:todayStr(), todayCompleted:0, firstTryCorrect:0, totalAnswered:0, roundsUnlocked:0 };
+  }
+  return merged;
+}
+let state = loadState();
+function saveState(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){} }
+
+/* ================= 小工具 ================= */
+function $(id){ return document.getElementById(id); }
+function shuffle(arr){
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = copy[i]; copy[i] = copy[j]; copy[j] = t;
+  }
+  return copy;
+}
+function pickRandom(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+let toastTimer = null;
+function showToast(msg){
+  const toast = $('toast');
+  toast.textContent = msg;
+  toast.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.add('hidden'); }, 2800);
+}
+let userInteracted = false;
+document.addEventListener('pointerdown', function(){ userInteracted = true; }, { once:true });
+function speakText(text){
+  if (!('speechSynthesis' in window) || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'zh-TW';
+    utter.rate = 0.85;
+    window.speechSynthesis.speak(utter);
+  } catch(e){}
+}
+const PRAISES = ['答對了，太棒了！','很好，你做到了！','答對了，繼續加油！','很棒，完全正確！'];
+const ENCOURAGES = ['沒關係，再想一想，你可以的。','差一點點，再試一次。','慢慢來，再選一個看看。'];
+
+/* ================= 畫面切換與狀態列 ================= */
+const VIEWS = ['rehabView','successView','topicView','videoView','recallView'];
+let currentView = 'rehabView';
+function switchView(name){
+  currentView = name;
+  VIEWS.forEach(function(v){ $(v).classList.toggle('hidden', v !== name); });
+  renderHeader();
+}
+const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const UNLOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/></svg>';
+function renderHeader(){
+  const badge = $('modeBadge');
+  const inVideo = ['successView','topicView','videoView','recallView'].indexOf(currentView) >= 0;
+  badge.className = 'badge' + (inVideo ? ' unlocked' : '');
+  badge.innerHTML = (inVideo ? UNLOCK_SVG + '<span>影片已解鎖</span>' : LOCK_SVG + '<span>復健關卡中</span>');
+  $('todayTotalLabel').textContent = state.stats.todayCompleted;
+  const progress = $('progressText');
+  if (inVideo){
+    const left = state.session.quotaLeft + (currentView === 'videoView' && videoPlaying ? 1 : 0);
+    progress.innerHTML = '本輪還可以看 <span class="num">' + left + '</span> 支影片';
+  } else {
+    const target = state.settings.questionsPerRound;
+    let dots = '';
+    for (let i = 0; i < target; i++) dots += '<i class="' + (i < state.session.roundCorrect ? 'on' : '') + '"></i>';
+    progress.innerHTML = '答對 <span class="num">' + state.session.roundCorrect + '</span> / ' + target +
+      ' 題解鎖影片<span class="dots">' + dots + '</span>';
+  }
+}
+
+/* ================= 出題 ================= */
+let currentQuestion = null;
+let currentOptions = [];
+let wrongAttempts = 0;
+let questionLocked = false;
+const recentQuestionIds = [];
+
+function questionPool(){
+  const types = MODE_TYPES[state.settings.quizMode] || MODE_TYPES.all;
+  return QUESTION_BANK.filter(function(q){ return types.indexOf(q.type) >= 0; });
+}
+function pickQuestion(){
+  const pool = questionPool();
+  let candidates = pool.filter(function(q){
+    return state.usedQuestionIds.indexOf(q.id) < 0 && recentQuestionIds.indexOf(q.id) < 0;
+  });
+  if (candidates.length === 0){
+    // 這一類題目全部出過一輪，重新開始（仍避開最近幾題）
+    const poolIds = {};
+    pool.forEach(function(q){ poolIds[q.id] = true; });
+    state.usedQuestionIds = state.usedQuestionIds.filter(function(id){ return !poolIds[id]; });
+    candidates = pool.filter(function(q){ return recentQuestionIds.indexOf(q.id) < 0; });
+    if (candidates.length === 0) candidates = pool;
+  }
+  const q = pickRandom(candidates);
+  recentQuestionIds.push(q.id);
+  if (recentQuestionIds.length > 12) recentQuestionIds.shift();
+  return q;
+}
+
+const CATEGORY_COLORS = {
+  '水果':'#fee2e2','蔬菜':'#dcfce7','食物':'#fef3c7','飲料':'#e0f2fe','動物':'#ffedd5',
+  '交通':'#dbeafe','衣物':'#ede9fe','衛生用品':'#cffafe','家具家電':'#f1f5f9',
+  '身體':'#fce7f3','場所':'#d1fae5','自然天氣':'#fef9c3','日常用品':'#e2e8f0','時間':'#e0e7ff'
+};
+function makeOptions(q){
+  if (!q.item){
+    return shuffle([q.correct].concat(q.wrong)).map(function(text){
+      return { text:text, isCorrect:text === q.correct };
+    });
+  }
+  const item = q.item;
+  const sameCat = ITEM_LINES.filter(function(it){ return it.category === item.category && it.word !== item.word; });
+  const diffCat = ITEM_LINES.filter(function(it){ return it.category !== item.category; });
+  let distractors = [];
+  if (q.optionKind === 'category'){
+    distractors = shuffle(CATEGORIES.filter(function(c){ return c !== item.category; })).slice(0, 2)
+      .map(function(c){ return { text:c, isCorrect:false }; });
+    return shuffle([{ text:item.category, isCorrect:true }].concat(distractors));
+  }
+  const difficulty = state.settings.difficulty;
+  let picked = [];
+  if (difficulty === 'easy'){
+    picked = shuffle(diffCat).slice(0, 2);
+  } else if (difficulty === 'hard' && sameCat.length >= 2){
+    picked = shuffle(sameCat).slice(0, 2);
+  } else {
+    picked = [pickRandom(sameCat.length ? sameCat : diffCat), pickRandom(diffCat)];
+    if (picked[0].word === picked[1].word) picked[1] = shuffle(diffCat)[0];
+  }
+  const options = [{ item:item, isCorrect:true }].concat(picked.map(function(it){
+    return { item:it, isCorrect:false };
+  }));
+  return shuffle(options).map(function(o){
+    return {
+      text: q.optionKind === 'emoji' ? o.item.emoji : o.item.word,
+      sub: q.optionKind === 'emoji' ? '' : '',
+      isEmoji: q.optionKind === 'emoji',
+      word: o.item.word,
+      isCorrect: o.isCorrect
+    };
+  });
+}
+
+function renderQuestion(){
+  stopVideoTimer();
+  currentQuestion = pickQuestion();
+  wrongAttempts = 0;
+  questionLocked = false;
+  const q = currentQuestion;
+  $('stepNum').textContent = Math.min(state.session.roundCorrect + 1, state.settings.questionsPerRound);
+  $('questionPrompt').textContent = q.prompt;
+  $('questionTypeLabel').textContent = TYPE_LABELS[q.type] + '・點選答案就好，不用打字';
+  const stimulus = $('stimulusCard');
+  if (q.stimulus.kind === 'emoji'){
+    const bg = CATEGORY_COLORS[q.stimulus.category] || '#e6f2ee';
+    stimulus.innerHTML = '<div class="stimulus-emoji" style="background:' + bg + '">' + q.stimulus.value + '</div>';
+  } else {
+    stimulus.innerHTML = '<div class="stimulus-text' + (q.stimulus.big ? ' big' : '') + '">' + q.stimulus.value + '</div>';
+  }
+  const feedback = $('feedback');
+  feedback.className = 'hidden';
+  feedback.textContent = '';
+  const grid = $('optionsGrid');
+  grid.innerHTML = '';
+  currentOptions = makeOptions(q);
+  currentOptions.forEach(function(opt){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'option-btn';
+    btn.dataset.correct = opt.isCorrect ? '1' : '0';
+    if (opt.isEmoji){
+      btn.innerHTML = '<span class="opt-emoji">' + opt.text + '</span>';
+      btn.setAttribute('aria-label', opt.word);
+    } else {
+      btn.textContent = opt.text;
+    }
+    btn.addEventListener('click', function(){ handleOptionSelect(opt, btn); });
+    grid.appendChild(btn);
+  });
+  switchView('rehabView');
+  if (state.settings.autoSpeak && userInteracted) speakText(q.speak);
+}
+
+function handleOptionSelect(opt, btn){
+  if (questionLocked || btn.disabled) return;
+  const feedback = $('feedback');
+  if (opt.isCorrect){
+    questionLocked = true;
+    btn.classList.remove('hint-pulse');
+    btn.classList.add('correct');
+    const praise = pickRandom(PRAISES);
+    feedback.textContent = praise;
+    feedback.className = 'good';
+    speakText(praise);
+    state.stats.todayCompleted += 1;
+    state.stats.totalAnswered += 1;
+    if (wrongAttempts === 0) state.stats.firstTryCorrect += 1;
+    state.session.roundCorrect += 1;
+    if (state.usedQuestionIds.indexOf(currentQuestion.id) < 0){
+      state.usedQuestionIds.push(currentQuestion.id);
+    }
+    if (state.session.roundCorrect >= state.settings.questionsPerRound){
+      state.session.quotaLeft = state.settings.videosPerRound;
+      state.session.videosStarted = 0;
+      state.stats.roundsUnlocked += 1;
+      saveState();
+      renderHeader();
+      setTimeout(function(){
+        $('unlockedQuotaDisplay').textContent = state.settings.videosPerRound;
+        switchView('successView');
+        speakText('答對了，太棒了！可以選影片來看。');
+      }, 1100);
+    } else {
+      saveState();
+      renderHeader();
+      setTimeout(renderQuestion, 1100);
+    }
+  } else {
+    wrongAttempts += 1;
+    btn.disabled = true;
+    btn.classList.add('wrong', 'shake');
+    setTimeout(function(){ btn.classList.remove('shake'); }, 400);
+    if (wrongAttempts >= 2){
+      const correctBtn = document.querySelector('#optionsGrid .option-btn[data-correct="1"]');
+      if (correctBtn) correctBtn.classList.add('hint-pulse');
+      feedback.textContent = '沒關係，答案是綠色框起來的那個，點它就可以過關。';
+      feedback.className = 'try';
+      speakText('沒關係，點綠色框起來的答案就可以過關。');
+    } else {
+      const msg = pickRandom(ENCOURAGES);
+      feedback.textContent = msg;
+      feedback.className = 'try';
+      speakText(msg);
+    }
+  }
+}
+
+/* ================= 影片：主題選擇、額度、計時、回想 ================= */
+let currentTopic = null;
+let currentVideo = null;
+let videoPlaying = false;
+let skipStreak = 0;
+let ytPlayer = null;
+let ytApiReady = false;
+let ytApiFailed = false;
+let pendingVideoId = null;
+
+function renderTopics(){
+  const grid = $('topicGrid');
+  grid.innerHTML = '';
+  VIDEO_TOPICS.forEach(function(topic){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'topic-btn';
+    btn.innerHTML = '<span class="t-emoji">' + topic.emoji + '</span><span>' + topic.name + '</span>' +
+      '<span class="t-sub">共 ' + topic.videos.length + ' 支輪流播放</span>';
+    btn.addEventListener('click', function(){ startTopic(topic); });
+    grid.appendChild(btn);
+  });
+  $('topicQuotaText').textContent = '本輪還可以看 ' + state.session.quotaLeft + ' 支，點主題就自動播放。';
+  switchView('topicView');
+}
+
+function nextVideoInTopic(topic){
+  let unseen = topic.videos.filter(function(v){ return state.seenVideoIds.indexOf(v.id) < 0; });
+  if (unseen.length === 0){
+    const topicIds = topic.videos.map(function(v){ return v.id; });
+    state.seenVideoIds = state.seenVideoIds.filter(function(id){ return topicIds.indexOf(id) < 0; });
+    unseen = topic.videos.filter(function(v){ return !currentVideo || v.id !== currentVideo.id; });
+    if (unseen.length === 0) unseen = topic.videos;
+  }
+  return pickRandom(unseen);
+}
+
+function startTopic(topic){
+  if (state.session.quotaLeft <= 0){ lockBackToQuiz('本輪影片看完了，答對題目再解鎖！'); return; }
+  currentTopic = topic;
+  skipStreak = 0;
+  playNextVideo(true);
+}
+
+function playNextVideo(consumeQuota){
+  if (!currentTopic) return;
+  if (consumeQuota){
+    if (state.session.quotaLeft <= 0){ lockBackToQuiz('本輪影片看完了，答對題目再解鎖！'); return; }
+    state.session.quotaLeft -= 1;
+    state.session.videosStarted += 1;
+  }
+  currentVideo = nextVideoInTopic(currentTopic);
+  if (state.seenVideoIds.indexOf(currentVideo.id) < 0) state.seenVideoIds.push(currentVideo.id);
+  saveState();
+  videoPlaying = true;
+  switchView('videoView');
+  updateQuotaUI();
+  $('nowPlayingText').textContent = currentTopic.emoji + ' ' + currentTopic.name + '・' + currentVideo.title;
+  loadVideo(currentVideo.id);
+  startVideoTimer();
+}
+
+function updateQuotaUI(){
+  const leftAfterThis = state.session.quotaLeft;
+  $('quotaNum').textContent = leftAfterThis + 1;
+  $('quotaText').textContent = '正在看第 ' + state.session.videosStarted + ' 支' +
+    (leftAfterThis > 0 ? '，還可以再換 ' + leftAfterThis + ' 支' : '，這是本輪最後一支');
+  renderHeader();
+}
+
+/* --- YouTube 播放器（IFrame API，無法嵌入時自動跳下一支） --- */
+function loadVideo(videoId){
+  $('playerPlaceholder').classList.remove('hidden');
+  const host = $('ytPlayerHost');
+  host.classList.remove('hidden');
+  if (ytApiReady && ytPlayer && ytPlayer.loadVideoById){
+    ytPlayer.loadVideoById(videoId);
+    return;
+  }
+  if (ytApiFailed){
+    host.innerHTML = '<iframe src="https://www.youtube.com/embed/' + videoId +
+      '?autoplay=1&rel=0&playsinline=1&hl=zh-TW" title="影片播放器" ' +
+      'allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+    $('playerPlaceholder').classList.add('hidden');
+    return;
+  }
+  pendingVideoId = videoId;
+}
+function onYouTubeIframeAPIReady(){
+  ytApiReady = true;
+  ytPlayer = new YT.Player('ytPlayerHost', {
+    width:'100%', height:'100%',
+    videoId: pendingVideoId || VIDEO_TOPICS[0].videos[0].id,
+    playerVars:{ autoplay:1, rel:0, playsinline:1, hl:'zh-TW', cc_load_policy:1 },
+    events:{
+      onReady:function(e){
+        $('playerPlaceholder').classList.add('hidden');
+        if (pendingVideoId){ e.target.loadVideoById(pendingVideoId); pendingVideoId = null; }
+      },
+      onStateChange:function(e){
+        if (e.data === YT.PlayerState.PLAYING){
+          $('playerPlaceholder').classList.add('hidden');
+          skipStreak = 0;
+        }
+        if (e.data === YT.PlayerState.ENDED && videoPlaying && currentView === 'videoView'){
+          finishVideo('ended');
+        }
+      },
+      onError:function(){
+        // 無法嵌入／已下架：不顯示英文錯誤，自動跳下一支（不扣額度）
+        if (!videoPlaying || !currentTopic) return;
+        skipStreak += 1;
+        if (skipStreak >= currentTopic.videos.length){
+          showToast('這個主題的影片暫時播不出來，換一個主題看看。');
+          stopVideoPlayback();
+          renderTopics();
+          return;
+        }
+        currentVideo = nextVideoInTopic(currentTopic);
+        if (state.seenVideoIds.indexOf(currentVideo.id) < 0) state.seenVideoIds.push(currentVideo.id);
+        saveState();
+        $('nowPlayingText').textContent = currentTopic.emoji + ' ' + currentTopic.name + '・' + currentVideo.title;
+        loadVideo(currentVideo.id);
+      }
+    }
+  });
+}
+(function loadYtApi(){
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = function(){ ytApiFailed = true; if (pendingVideoId) loadVideo(pendingVideoId); };
+  document.head.appendChild(tag);
+  setTimeout(function(){
+    if (!ytApiReady && !ytApiFailed){
+      ytApiFailed = true;
+      if (pendingVideoId && videoPlaying) loadVideo(pendingVideoId);
+    }
+  }, 5000);
+})();
+
+function stopVideoPlayback(){
+  videoPlaying = false;
+  stopVideoTimer();
+  if (ytPlayer && ytPlayer.stopVideo){ try { ytPlayer.stopVideo(); } catch(e){} }
+  if (ytApiFailed) $('ytPlayerHost').innerHTML = '';
+}
+
+/* --- 每支影片觀看計時，時間到自動鎖回題目 --- */
+let timerInterval = null;
+let timerDeadline = 0;
+let timerRemainingMs = 0;
+function formatClock(ms){
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(totalSec / 60) + ':' + String(totalSec % 60).padStart(2, '0');
+}
+function paintTimer(remainingMs){
+  $('timerText').textContent = formatClock(remainingMs);
+  const total = state.settings.watchSeconds * 1000;
+  const pct = Math.max(0, Math.min(100, (remainingMs / total) * 100));
+  const fill = $('timerFill');
+  fill.style.width = pct + '%';
+  fill.className = pct <= 20 ? 'low' : '';
+}
+function startVideoTimer(){
+  stopVideoTimer();
+  timerRemainingMs = state.settings.watchSeconds * 1000;
+  timerDeadline = Date.now() + timerRemainingMs;
+  paintTimer(timerRemainingMs);
+  timerInterval = setInterval(function(){
+    timerRemainingMs = timerDeadline - Date.now();
+    paintTimer(timerRemainingMs);
+    if (timerRemainingMs <= 0){
+      stopVideoTimer();
+      if (videoPlaying && currentView === 'videoView') finishVideo('timeout');
+    }
+  }, 250);
+}
+function pauseVideoTimer(){
+  if (timerInterval){
+    timerRemainingMs = Math.max(0, timerDeadline - Date.now());
+    stopVideoTimer();
+  }
+}
+function resumeVideoTimer(){
+  if (videoPlaying && currentView === 'videoView' && !timerInterval && timerRemainingMs > 0){
+    timerDeadline = Date.now() + timerRemainingMs;
+    timerInterval = setInterval(function(){
+      timerRemainingMs = timerDeadline - Date.now();
+      paintTimer(timerRemainingMs);
+      if (timerRemainingMs <= 0){
+        stopVideoTimer();
+        if (videoPlaying && currentView === 'videoView') finishVideo('timeout');
+      }
+    }, 250);
+  }
+}
+function stopVideoTimer(){
+  if (timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+}
+
+/* --- 看完／換片／時間到：先回答回想問題（點選，怎麼選都對） --- */
+let recallNextAction = null;
+function finishVideo(reason){
+  stopVideoPlayback();
+  const topicRecall = currentTopic && RECALL_BY_TOPIC[currentTopic.id];
+  const recall = (reason !== 'timeout' && topicRecall && Math.random() < 0.6)
+    ? topicRecall : pickRandom(RECALL_QUESTIONS);
+  $('recallQuestion').textContent = recall.q;
+  $('recallSub').textContent = reason === 'timeout'
+    ? '這支影片的時間到了。回答一個小問題，就回到復健題。'
+    : '點一個答案就可以，怎麼選都對。';
+  const box = $('recallOptions');
+  box.innerHTML = '';
+  recall.options.forEach(function(text){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'option-btn';
+    btn.textContent = text;
+    btn.addEventListener('click', function(){
+      speakText('謝謝你告訴我，你記得很清楚！');
+      showToast('謝謝你告訴我！');
+      const action = recallNextAction;
+      recallNextAction = null;
+      setTimeout(function(){ if (action) action(); }, 500);
+    });
+    box.appendChild(btn);
+  });
+  if (reason === 'timeout'){
+    recallNextAction = function(){ lockBackToQuiz('時間到了，答對題目再解鎖影片！'); };
+  } else if (state.session.quotaLeft > 0){
+    recallNextAction = function(){ playNextVideo(true); };
+  } else {
+    recallNextAction = function(){ lockBackToQuiz('本輪影片看完了，答對題目再解鎖！'); };
+  }
+  switchView('recallView');
+  speakText(recall.q);
+}
+
+function lockBackToQuiz(msg){
+  stopVideoPlayback();
+  state.session.roundCorrect = 0;
+  state.session.quotaLeft = 0;
+  state.session.videosStarted = 0;
+  saveState();
+  renderQuestion();
+  if (msg) showToast(msg);
+}
+
+/* ================= 家屬設定（長按＋密碼） ================= */
+function setupCaregiverHold(){
+  const btn = $('caregiverHoldBtn');
+  const bar = $('holdBar');
+  let interval = null, startAt = 0;
+  const HOLD_MS = 1800;
+  function start(e){
+    e.preventDefault();
+    startAt = Date.now();
+    clearInterval(interval);
+    interval = setInterval(function(){
+      const pct = Math.min(100, ((Date.now() - startAt) / HOLD_MS) * 100);
+      bar.style.width = pct + '%';
+      if (pct >= 100){
+        cancel();
+        openPinModal();
+      }
+    }, 30);
+  }
+  function cancel(){ clearInterval(interval); interval = null; bar.style.width = '0%'; }
+  btn.addEventListener('pointerdown', start);
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){
+    btn.addEventListener(ev, cancel);
+  });
+  btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+function openPinModal(){
+  pauseVideoTimer();
+  $('pinInput').value = '';
+  $('pinError').classList.add('hidden');
+  $('pinHint').textContent = state.settings.pin === '1234'
+    ? '請輸入家屬密碼（預設 1234，建議在設定裡改掉）。'
+    : '請輸入家屬密碼。';
+  $('pinModal').classList.remove('hidden');
+  setTimeout(function(){ $('pinInput').focus(); }, 60);
+}
+function closePinModal(){
+  $('pinModal').classList.add('hidden');
+  resumeVideoTimer();
+}
+function bankBreakdownHtml(){
+  const counts = {};
+  QUESTION_BANK.forEach(function(q){ counts[q.type] = (counts[q.type] || 0) + 1; });
+  return Object.keys(TYPE_LABELS).map(function(type){
+    return '<li>' + TYPE_LABELS[type] + '：' + (counts[type] || 0) + ' 題</li>';
+  }).join('');
+}
+function openSettings(){
+  pauseVideoTimer();
+  $('statToday').textContent = state.stats.todayCompleted;
+  $('statAccuracy').textContent = state.stats.totalAnswered > 0
+    ? Math.round((state.stats.firstTryCorrect / state.stats.totalAnswered) * 100) + '%'
+    : '—';
+  $('statRounds').textContent = state.stats.roundsUnlocked;
+  $('setQuestionsPerRound').value = state.settings.questionsPerRound;
+  $('setVideosPerRound').value = state.settings.videosPerRound;
+  $('setWatchSeconds').value = state.settings.watchSeconds;
+  updateWatchHint();
+  $('setPin').value = state.settings.pin;
+  $('pinWarn').textContent = state.settings.pin === '1234'
+    ? '目前是預設密碼 1234，請改成家人記得的數字。'
+    : '長按右上角「家屬設定」後輸入這組密碼。';
+  $('setQuizMode').value = state.settings.quizMode;
+  $('setDifficulty').value = state.settings.difficulty;
+  $('setFontSize').value = state.settings.fontSize;
+  $('setAutoSpeak').checked = !!state.settings.autoSpeak;
+  $('bankTotalTitle').textContent = '日常生活題庫：共 ' + QUESTION_BANK.length + ' 題（全部點選作答）';
+  $('bankBreakdown').innerHTML = bankBreakdownHtml();
+  $('settingsModal').classList.remove('hidden');
+}
+function closeSettings(){
+  $('settingsModal').classList.add('hidden');
+  resumeVideoTimer();
+}
+function updateWatchHint(){
+  const sec = parseInt($('setWatchSeconds').value, 10) || 0;
+  const min = Math.floor(sec / 60), rest = sec % 60;
+  $('watchSecondsHint').textContent = sec + ' 秒' +
+    (min > 0 ? '（約 ' + min + ' 分' + (rest ? rest + ' 秒' : '') + '）' : '') +
+    '，時間到自動鎖回題目';
+}
+function clampInt(value, min, max, fallback){
+  const n = parseInt(value, 10);
+  if (isNaN(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+function saveSettings(){
+  state.settings.questionsPerRound = clampInt($('setQuestionsPerRound').value, 1, 10, 2);
+  state.settings.videosPerRound = clampInt($('setVideosPerRound').value, 1, 10, 2);
+  state.settings.watchSeconds = clampInt($('setWatchSeconds').value, 30, 900, 180);
+  state.settings.pin = $('setPin').value.trim() || '1234';
+  state.settings.quizMode = $('setQuizMode').value;
+  state.settings.difficulty = $('setDifficulty').value;
+  state.settings.fontSize = $('setFontSize').value;
+  state.settings.autoSpeak = $('setAutoSpeak').checked;
+  if (state.session.roundCorrect >= state.settings.questionsPerRound &&
+      currentView === 'rehabView'){
+    state.session.roundCorrect = state.settings.questionsPerRound - 1;
+  }
+  saveState();
+  applyFontSize();
+  closeSettings();
+  if (currentView === 'rehabView') renderQuestion();
+  else renderHeader();
+  showToast('設定已儲存');
+}
+function applyFontSize(){
+  document.documentElement.dataset.font = state.settings.fontSize === 'xlarge' ? 'xlarge' : 'large';
+}
+
+/* ================= 事件綁定與啟動 ================= */
+$('speakBtn').addEventListener('click', function(){
+  userInteracted = true;
+  if (!currentQuestion) return;
+  const labels = ['選項一','選項二','選項三'];
+  const optsText = currentOptions.map(function(o, i){
+    return labels[i] + '：' + (o.isEmoji ? o.word : o.text);
+  }).join('。');
+  speakText(currentQuestion.speak + '。' + optsText);
+});
+$('enterTopicBtn').addEventListener('click', renderTopics);
+$('topicBackToQuizBtn').addEventListener('click', function(){
+  lockBackToQuiz('先答題，答對再解鎖影片。');
+});
+$('nextVideoBtn').addEventListener('click', function(){ finishVideo('next'); });
+$('changeTopicBtn').addEventListener('click', function(){
+  // 換主題不另外扣額度：目前這支先停下，選新主題播放時才扣下一支
+  if (state.session.quotaLeft <= 0){
+    showToast('這是本輪最後一支，看完答對題目再解鎖。');
+    return;
+  }
+  stopVideoPlayback();
+  renderTopics();
+});
+$('backToQuizBtn').addEventListener('click', function(){
+  lockBackToQuiz('回到復健題，答對再解鎖影片。');
+});
+$('closePinBtn').addEventListener('click', closePinModal);
+$('confirmPinBtn').addEventListener('click', function(){
+  if ($('pinInput').value.trim() === state.settings.pin){
+    $('pinModal').classList.add('hidden');
+    openSettings();
+  } else {
+    $('pinError').classList.remove('hidden');
+  }
+});
+$('pinInput').addEventListener('keydown', function(e){
+  if (e.key === 'Enter') $('confirmPinBtn').click();
+});
+$('closeSettingsBtn').addEventListener('click', closeSettings);
+$('saveSettingsBtn').addEventListener('click', saveSettings);
+$('setWatchSeconds').addEventListener('input', updateWatchHint);
+$('forceLockBtn').addEventListener('click', function(){
+  $('settingsModal').classList.add('hidden');
+  lockBackToQuiz('已鎖回復健題目。');
+});
+
+setupCaregiverHold();
+applyFontSize();
+// 重新整理後一律從題目開始（不保留已解鎖的影片額度），設定與統計保留
+state.session.roundCorrect = 0;
+state.session.quotaLeft = 0;
+state.session.videosStarted = 0;
+saveState();
+renderQuestion();
+
+// 供家屬／除錯確認題庫與狀態（畫面上不顯示）
+window.REHAB_INFO = {
+  questionCount: QUESTION_BANK.length,
+  topicVideoCounts: VIDEO_TOPICS.map(function(t){ return t.name + ':' + t.videos.length; })
+};
+</script>
+</body>
+</html>
